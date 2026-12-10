@@ -8,7 +8,6 @@
 *{box-sizing:border-box}body{margin:0;background:#E9ECF1;font-family:Inter,system-ui,Arial,sans-serif;color:#222;font-size:16px}
 h1,h2,h3{font-family:Merriweather,Georgia,serif;color:var(--n)}
 .col{max-width:480px;margin:0 auto;min-height:100vh;background:#fff;position:relative;padding-bottom:70px}
- @media(min-width:900px){.col{max-width:1100px}}
 .hide{display:none!important}.err{color:#D32F2F;font-size:13px;font-weight:700;margin:0 0 6px}
 .btn{display:block;width:100%;min-height:48px;border:0;border-radius:12px;font-weight:700;font-size:16px;padding:12px;margin:8px 0;cursor:pointer;text-align:center;text-decoration:none}
 .or{background:var(--o);color:var(--n)}.nuit{background:var(--n);color:#fff}.wa{background:#25D366;color:#fff}.ghost{background:#fff;border:2px solid var(--n);color:var(--n)}
@@ -156,13 +155,13 @@ function retour(){if(menu>0){menu=0;rendre()}else deconnecter()}
 /* ---- Menus par rôle ; l'enseignant ouvre directement l'écran correspondant de classnum.html ---- */
 const ROLES={
  directeur:['Tableau de bord','Classes','Enseignants','Élèves','Finances','Rapports'],
- enseignant:[['Ma Classe','accueil'],['Appel','jour'],['Mes Élèves','liste'],['Renforcement 12.1 à 12.8','renf-dash'],['Notes','bul'],['Bulletins','bul'],['Caisse','caisse']],
+ enseignant:[['Ma Classe','accueil'],['Appel','jour'],['Mes Élèves','liste'],['Renforcement 12.1 à 12.8','renf-dash'],['Notes','bul'],['Bulletins','bul'],['Caisse','caisse'],['Bulletins CP B','bulletins']],
  parent:['Accueil','Notes de mon enfant','Mon Dossier','Paiement'],
  admin:['Comptes','Créer un compte','Classes','Paramètres'],inspecteur:['Écoles','Visites','Rapports']};
 function demarrerApp(){ecran('app');let r=S.role;$('aR').classList.toggle('hide',!S.demo);
  $('aR').innerHTML=Object.keys(ROLES).map(k=>`<option value="${k}" ${k===r?'selected':''}>${k}</option>`).join('');
  $('nav').innerHTML=ROLES[r].map((m,i)=>`<button onclick="aller(${i})" id="nb${i}">${esc(Array.isArray(m)?m[0]:m)}</button>`).join('');rendre()}
-function aller(i){let m=ROLES[S.role][i];if(Array.isArray(m)){location.href='classnum.html#'+m[1];return}menu=i;rendre()}
+function aller(i){let m=ROLES[S.role][i];if(Array.isArray(m)){if(m[1]==='bulletins'){window.open('/bulletins-cp-b.html','_blank');return}location.href='classnum.html#'+m[1];return}menu=i;rendre()}
 function rendre(){let r=S.role,m=ROLES[r][menu];m=Array.isArray(m)?m[0]:m;$('aT').textContent=m;
  document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('on',i===menu));
  let d=cn(),E=d.eleves,g1=d.params.g1,g2=d.params.g2,n=(g)=>E.filter(e=>e.groupe===g).length,F=E.filter(e=>e.sexe==='F').length,h='';
