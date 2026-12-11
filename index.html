@@ -22,14 +22,12 @@ input,select,textarea{width:100%;min-height:48px;padding:10px;margin:5px 0;borde
 @media(min-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
 @media(min-width:900px){.stats{grid-template-columns:repeat(3,1fr)}}
 .stats div{background:var(--g);border-radius:12px;padding:12px;text-align:center}.stats b{display:block;font-size:26px;color:var(--n)}
-.demo{background:var(--r);color:#fff;text-align:center;font-weight:700;padding:8px;position:sticky;top:0;z-index:50}
-.demo button{background:var(--o);border:0;border-radius:8px;padding:8px 10px;font-weight:700;margin-left:6px;min-height:40px}
 header.h{background:var(--n);color:var(--o);padding:12px;display:flex;gap:8px;align-items:center;position:sticky;top:0;z-index:40}header.h b{flex:1;font-family:Merriweather,serif}header.h button{background:var(--o);border:0;border-radius:8px;min-height:40px;padding:0 12px;font-weight:700}
 nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:var(--n);border-top:3px solid var(--o);display:flex;overflow-x:auto;z-index:60}
 nav button{flex:0 0 auto;min-width:88px;min-height:56px;background:none;border:0;color:#fff;font-size:12px;font-weight:600;padding:6px}nav button.on{color:var(--o);border-top:3px solid var(--o)}
 table{width:100%;border-collapse:collapse;font-size:14px}th{background:var(--n);color:#fff}td,th{border:1px solid #ddd;padding:6px;text-align:left}
 #waF{position:fixed;right:12px;bottom:76px;width:56px;height:56px;border-radius:50%;background:#25D366;color:#fff;font-size:28px;display:flex;align-items:center;justify-content:center;text-decoration:none;z-index:70}
-/* ===== Toast non bloquant (remplace alert) ===== */
+/* ===== Toast non bloquant ===== */
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);background:#0B1E36;color:#fff;padding:12px 18px;border-radius:10px;font-weight:600;font-size:14px;max-width:90%;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:99999;text-align:center}
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 #toast.err{background:#D32F2F}#toast.ok{background:#167D76}
@@ -64,11 +62,11 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{background:var(--n);
 .quick-actions .btn{margin:0;flex:1 1 45%}
 .storage-bar{background:#eef1f5;border-radius:8px;height:10px;overflow:hidden;margin-top:6px}
 .storage-bar .fill{height:100%;background:var(--o);width:68%}
+.empty-state{background:#fff;border:1px dashed #ccc;border-radius:12px;padding:20px;text-align:center;color:#666;font-size:14px;margin:10px 0}
 @media(min-width:900px){nav{left:0;transform:none;top:0;bottom:0;width:230px;max-width:none;flex-direction:column;border-top:0;border-right:3px solid var(--o)}nav button{text-align:left;font-size:15px;padding:14px}.col{margin-left:calc(50% - 240px + 115px);max-width:1100px;width:100%}}
-@media print{nav,header.h,.demo,#waF,.np,#toast{display:none!important}.col{margin:0;max-width:none}}
+@media print{nav,header.h,#waF,.np,#toast{display:none!important}.col{margin:0;max-width:none}}
 </style></head><body>
 <div class="col" id="col">
-<div id="demoBar" class="demo hide">Mode Démo - Les données ne seront pas enregistrées <button onclick="quitterDemo()">Créer mon vrai compte</button></div>
 <div id="toast"></div>
 
 <!-- ============ LANDING ============ -->
@@ -78,8 +76,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{background:var(--n);
  <div class="hero"><h2>La gestion scolaire moderne pour nos enfants</h2><div>Application web et mobile pour la gestion de la vie scolaire</div></div>
  <div class="pad">
   <div class="stats"><div><b id="sE">0</b>élèves</div><div><b id="sG">2</b>groupes</div><div><b id="sC">0</b>comptes</div></div>
-  <button class="btn wa" onclick="demo()" style="font-size:18px;margin-bottom:12px">Voir la Démo sans créer de compte</button>
-  <button class="btn or" onclick="ecran('login')">Se connecter</button>
+  <button class="btn or" onclick="ecran('login')" style="font-size:18px">Se connecter</button>
+  <button class="btn ghost" onclick="ecran('login');ouvrirInscription()" style="font-size:18px;margin-bottom:12px">Créer mon vrai compte</button>
   <a class="btn wa" href="https://wa.me/221779329403" target="_blank" rel="noopener">💬 Nous contacter sur WhatsApp</a>
   <h2>Nos 5 Espaces</h2>
   <div class="card"><b>Parent</b> - notes, dossier, paiement</div><div class="card"><b>Enseignant</b> - classe, appel, bulletins</div><div class="card"><b>Directeur</b> - pilotage de l'école</div><div class="card"><b>Administrateur</b> - comptes et paramètres</div><div class="card"><b>Inspecteur</b> - écoles, visites, rapports</div>
@@ -99,7 +97,6 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{background:var(--n);
 <section id="login" class="hide pad">
  <button class="btn ghost" onclick="ecran('landing')">← Retour</button>
  <h2 style="text-align:center">Connexion</h2>
- <button class="btn or" onclick="demo()" style="font-size:18px">Essayer sans compte - Compte Démo</button>
  <div class="card"><input id="lMail" type="email" placeholder="Email" autocomplete="username"><input id="lPwd" type="password" placeholder="Mot de passe" autocomplete="current-password">
  <button class="btn nuit" onclick="connexion()">Se connecter</button></div>
  <button class="btn ghost" onclick="ouvrirInscription()">Créer mon vrai compte</button>
@@ -113,13 +110,13 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{background:var(--n);
  <button class="btn ghost hide" id="bSetup" onclick="setupAdmin()">Première installation : créer l'Administrateur</button>
 </section>
 
-<!-- ============ APPLICATION (5 espaces) ============ -->
-<section id="app" class="hide"><header class="h"><button onclick="retour()">←</button><b id="aT">ECOLE SAG NUM</b><select id="aR" class="hide" style="width:auto;min-height:40px" onchange="changerRole(this.value)"></select><button onclick="deconnecter()">Quitter</button></header>
+<!-- ============ APPLICATION ============ -->
+<section id="app" class="hide"><header class="h"><button onclick="retour()">←</button><b id="aT">ECOLE SAG NUM</b><button onclick="deconnecter()">Quitter</button></header>
 <div class="pad" id="main"><div id="dashboard"></div><div id="main-content"></div></div><nav id="nav"></nav></section>
 <a id="waF" href="https://wa.me/221779329403" target="_blank" rel="noopener" title="WhatsApp +221 77 932 94 03">💬</a>
 </div>
 <script>
-/* ===== PORTAIL ECOLE SAG NUM - 100% hors-ligne, données lues dans CLASSNUM ===== */
+/* ===== PORTAIL ECOLE SAG NUM - 100% hors-ligne ===== */
 const $=id=>document.getElementById(id),K='CLASSNUM_SOG_INTEGRAL';
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -136,7 +133,6 @@ const cn=()=>{
 };
 const users=()=>lire('sag_users',[]);
 const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
-const HD='69c71aebea68db5e771667af62df2817b467da918ee9ff50354f355ecb1b939f';
 let S=lire2('sagSession'),menu=0;
 function lire2(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}}
 
@@ -152,14 +148,16 @@ function msg(t){ notify(t); }
 function msgErr(t){ notify(t,'err'); }
 function msgOk(t){ notify(t,'ok'); }
 
-function ro(){if(S&&S.demo){msgErr('Mode démo : lecture seule. Créez votre vrai compte pour enregistrer.');return true}return false}
-function ecran(n){if(n==='login')majSetup();['landing','login','app'].forEach(x=>$(x).classList.toggle('hide',x!==n));$('demoBar').classList.toggle('hide',!(S&&S.demo));window.scrollTo(0,0)}
+function ro(){return false;} /* Plus de mode démo, donc plus de lecture seule */
+function ecran(n){if(n==='login')majSetup();['landing','login','app'].forEach(x=>$(x).classList.toggle('hide',x!==n));window.scrollTo(0,0)}
 function stats(){let d=cn();$('sE').textContent=d.eleves.length;$('sC').textContent=users().length}
+
 function demande(){let n=dNom.value.trim(),t=dTel.value.trim();if(!n||!t)return msgErr('Nom et téléphone du parent obligatoires');
  let l=lire('sag_demandes',[]);l.push({n,t,c:dCl.value,m:dMsg.value,wa:dWa.checked,d:new Date().toISOString()});try{localStorage.setItem('sag_demandes',JSON.stringify(l))}catch(e){}
  window.open('https://wa.me/221779329403?text='+encodeURIComponent('Demande d\'informations 2026-2027\nParent: '+n+'\nTél: '+t+'\nClasse: '+(dCl.value||'-')+'\n'+dMsg.value),'_blank');
- msgOk('Demande envoyée ! Le Directeur vous recontactera sur WhatsApp. Merci de passer à l\'école pour l\'inscription définitive.')}
+ msgOk('Demande envoyée ! Le Directeur vous recontactera sur WhatsApp.')}
 
+/* ===== SÉCURITÉ DES COMPTES ===== */
 const EMAIL_OK=/^[a-z0-9._%+\-]+@sag\.sn$/;
 const MSG_MAIL="Utilisez votre email @sag.sn de l'école. Les Gmail, Yahoo et autres sont refusés.";
 const MSG_PWD="Mot de passe trop court, 6 caractères minimum.";
@@ -182,21 +180,21 @@ async function creerCompte(o){
  if(!valider(mail,o.pwd,o.eMail,o.ePwd))return false;
  if(!o.nom||!o.nom.trim()){msgErr('Nom obligatoire');return false}
  if(!ROLES_ALL.includes(o.role)||!o.rolesAutorises.includes(o.role)){setErr(o.eRole,"Ce rôle n'est pas autorisé.");return false}
- if(mail==='demo@sag.sn'||users().some(u=>u.mail===mail)){setErr(o.eMail,'Cet email existe déjà.');return false}
+ if(users().some(u=>u.mail===mail)){setErr(o.eMail,'Cet email existe déjà.');return false}
  let h=await sha(mail+':'+o.pwd),u=users();
  u.push({nom:o.nom.trim(),mail,role:o.role,enfant:(o.enfant||'').trim(),h,sig:await signer(mail,o.role,h)});
  localStorage.setItem('sag_users',JSON.stringify(u));return true}
-async function inscrire(){if(ro())return;setErr('rRoleErr','');
+async function inscrire(){setErr('rRoleErr','');
  let role=modeSetup?'admin':rRole.value,autorises=modeSetup?(adminExiste()?[]:['admin']):ROLES_PUB;
  if(await creerCompte({nom:rNom.value,mail:rMail.value,pwd:rPwd.value,role,enfant:rEnf.value,rolesAutorises:autorises,eMail:'rMailErr',ePwd:'rPwdErr',eRole:'rRoleErr'})){
   msgOk(modeSetup?'Compte Administrateur créé. Connectez-vous.':'Compte créé. Connectez-vous.');insc.classList.add('hide');[rNom,rMail,rPwd,rEnf].forEach(x=>x.value='');modeSetup=false;stats();majSetup()}}
+
 async function creerParAdmin(){
- if(ro())return;
  if(!await verifierSession()){return;}
  if(!S||S.role!=='admin')return msgErr('Seul un Administrateur peut créer ce compte.');
  if(await creerCompte({nom:cNom.value,mail:cMail.value,pwd:cPwd.value,role:cRole.value,enfant:cEnf.value,rolesAutorises:ROLES_ALL,eMail:'cMailErr',ePwd:'cPwdErr',eRole:'cRoleErr'})){msgOk('Compte créé : '+nettoyer(cMail.value));menu=0;rendre()}}
+
 async function connexion(){let m=nettoyer(lMail.value),h=await sha(m+':'+lPwd.value);
- if(m==='demo@sag.sn'&&h===HD)return demo();
  let us=users(),i=us.findIndex(x=>x.mail===m&&x.h===h);if(i<0)return msgErr('Email ou mot de passe incorrect');let u=us[i];
  if(!ROLES_ALL.includes(u.role))return msgErr('Compte invalide.');
  if(u.sig){if(u.sig!==await signer(u.mail,u.role,u.h))return msgErr('Compte invalide : le rôle a été modifié. Contactez un Administrateur.')}
@@ -207,21 +205,12 @@ async function connexion(){let m=nettoyer(lMail.value),h=await sha(m+':'+lPwd.va
 
 async function verifierSession(){
  if(!S)return false;
- if(S.demo)return true;
  let u=users().find(x=>x.mail===S.mail);
  if(!u||u.role!==S.role||!u.sig||u.sig!==await signer(u.mail,u.role,u.h)){deconnecter();msgErr('Session invalide. Reconnectez-vous.');return false}
  return true;
 }
-function demo(){S={nom:'Compte Démo',role:'directeur',demo:true};entrer()}
-function entrer(){sessionStorage.setItem('sagSession',JSON.stringify(S));if(S.demo)sessionStorage.setItem('sagDemo','1');else sessionStorage.removeItem('sagDemo');menu=0;demarrerApp()}
-function quitterDemo(){S=null;sessionStorage.removeItem('sagSession');sessionStorage.removeItem('sagDemo');ecran('login');insc.classList.remove('hide')}
+function entrer(){sessionStorage.setItem('sagSession',JSON.stringify(S));menu=0;demarrerApp()}
 function deconnecter(){S=null;sessionStorage.clear();ecran('landing')}
-async function changerRole(r){
- if(!S)return;
- if(!S.demo)return msgErr('Le changement de rôle est réservé au mode démo.');
- if(!await verifierSession())return;
- S.role=r;menu=0;sessionStorage.setItem('sagSession',JSON.stringify(S));demarrerApp()
-}
 function retour(){if(menu>0){menu=0;rendre()}else deconnecter()}
 
 const ROLES={
@@ -229,102 +218,71 @@ const ROLES={
  enseignant:[['Ma Classe','accueil'],['Appel','jour'],['Mes Élèves','liste'],['Renforcement 12.1 à 12.8','renf-dash'],['Notes','bul'],['Bulletins','bul'],['Caisse','caisse'],['Bulletins CP B','bulletins']],
  parent:['Accueil','Notes de mon enfant','Mon Dossier','Paiement'],
  admin:['Comptes','Créer un compte','Classes','Paramètres'],inspecteur:['Écoles','Visites','Rapports']};
-function demarrerApp(){ecran('app');let r=S.role;$('aR').classList.toggle('hide',!S.demo);
- $('aR').innerHTML=Object.keys(ROLES).map(k=>`<option value="${k}" ${k===r?'selected':''}>${k}</option>`).join('');
+
+function demarrerApp(){
+ ecran('app');let r=S.role;
  $('nav').innerHTML=ROLES[r].map((m,i)=>`<button onclick="aller(${i})" id="nb${i}">${esc(Array.isArray(m)?m[0]:m)}</button>`).join('');rendre()}
+
 function aller(i){let m=ROLES[S.role][i];if(Array.isArray(m)){if(m[1]==='bulletins'){window.open('/bulletins-cp-b.html','_blank');return}location.href='classnum.html#'+m[1];return}menu=i;rendre()}
 
-/* ===== DEMO_DATA : données fictives réalistes pour le mode démo ===== */
-const DEMO_DATA = {
- ecole:{nom:'SEYDI ANTA GADIAGA', ville:'Keur Massar', annee:'2026-2027', directeur:'M. Fall', maitre:'M. Goudiaby'},
- eleves:[
-  {prenom:'Abo', nom:'Fall', moy:6.28},
-  {prenom:'Ridial', nom:'Faye', moy:6.57},
-  {prenom:'Awa', nom:'Diallo', moy:7.10},
-  {prenom:'Moussa', nom:'Ndiaye', moy:5.80},
-  {prenom:'Fatou', nom:'Sall', moy:8.20},
-  {prenom:'Ibrahima', nom:'Ba', moy:4.90},
-  {prenom:'Mariama', nom:'Diop', moy:6.90},
-  {prenom:'Cheikh', nom:'Gueye', moy:5.20},
-  {prenom:'Ndeye', nom:'Diouf', moy:7.50},
-  {prenom:'Ousmane', nom:'Sow', moy:6.00},
-  {prenom:'Aminata', nom:'Cissé', moy:8.50},
-  {prenom:'Pape', nom:'Diagne', moy:5.60}
- ],
- classes:[
-  {nom:'CP A', moy:6.10}, {nom:'CP B', moy:6.42}, {nom:'CE1', moy:5.90}
- ]
-};
-
-/* ===== getData : retourne les vraies données ou les données de démo ===== */
+/* ===== getData : retourne uniquement les vraies données ===== */
 function getData(){
-  const d = cn();
-  if(d.eleves && d.eleves.length > 0) return d;
-  return DEMO_DATA;
+  return cn();
 }
 
-/* ===== Fonctions des dashboards ===== */
+/* ===== Fonctions des dashboards (Données Réelles Uniquement) ===== */
 function dashboardDirecteur(){
   const d = getData();
   const E = d.eleves;
   const F = E.filter(e=>e.sexe==='F').length;
   const G = E.length - F;
-  const moy = E.length ? (E.reduce((a,e)=>a+(e.moy||6),0)/E.length).toFixed(2) : '6.42';
-  const solde = (d.solde||125000).toLocaleString('fr-FR');
-  const activites = [
-    {date:"Aujourd'hui · 07:45", txt:'Inscription – Awa Diop (CP A) inscrite', par:'Administration'},
-    {date:'Hier · 10:30', txt:'Absence signalée – Moussa Ndiaye (CE1)', par:'Enseignant'},
-    {date:'06/10 · 16:20', txt:'Paiement frais – Versement 25 000 FCFA', par:'Parent'},
-    {date:'05/10 · 08:15', txt:'Création compte – Mme Sall (Parent CP B)', par:'Admin'},
-  ];
-  const classes = d.classes || [{nom:'CP A',moy:6.10},{nom:'CP B',moy:6.42},{nom:'CE1',moy:5.90}];
+  const moy = E.length ? (E.reduce((a,e)=>a+(e.moy||0),0)/E.length).toFixed(2) : '0.00';
+  const solde = (d.solde||0).toLocaleString('fr-FR');
+  const activites = lire('sag_visites',[]).map(v=>({date:v.d, txt:v.n, par:'Inspection'}));
+  
+  if(E.length === 0) {
+    return `<h2 class="dash-title">Bonjour ${S.nom || 'M. Fall'}, Directeur Seydi Anta Gadiaga</h2>
+    <div class="dash-sub">Vue d'ensemble de l'école · ${d.params.annee || '2026-2027'}</div>
+    <div class="empty-state">Aucun élève pour le moment. Ajoutez vos élèves dans <a href="classnum.html">Classe</a>.</div>`;
+  }
+
   return `
-  <h2 class="dash-title">Bonjour M. Fall, Directeur Seydi Anta Gadiaga</h2>
-  <div class="dash-sub">Vue d'ensemble de l'école · ${d.ecole ? d.ecole.annee : '2026-2027'}</div>
+  <h2 class="dash-title">Bonjour ${S.nom || 'M. Fall'}, Directeur Seydi Anta Gadiaga</h2>
+  <div class="dash-sub">Vue d'ensemble de l'école · ${d.params.annee || '2026-2027'}</div>
   <div class="stats">
-    <div class="kpi"><div class="lab">Élèves</div><div class="val">${E.length || 83}</div></div>
-    <div class="kpi"><div class="lab">Filles</div><div class="val">${F || 39}</div></div>
-    <div class="kpi"><div class="lab">Garçons</div><div class="val">${G || 44}</div></div>
-    <div class="kpi"><div class="lab">Enseignants</div><div class="val">5</div></div>
-    <div class="kpi"><div class="lab">Présence</div><div class="val">94%</div></div>
-    <div class="kpi"><div class="lab">Moyenne</div><div class="val">${moy}</div></div>
+    <div class="kpi"><div class="lab">Élèves</div><div class="val">${E.length}</div></div>
+    <div class="kpi"><div class="lab">Filles</div><div class="val">${F}</div></div>
+    <div class="kpi"><div class="lab">Garçons</div><div class="val">${G}</div></div>
     <div class="kpi"><div class="lab">Solde caisse</div><div class="val">${solde} FCFA</div></div>
   </div>
-  <div class="chart-card"><b>Moyennes par classe</b>
+  <div class="chart-card"><b>Moyennes par classe (CP B)</b>
     <div class="chart-bars">
-      ${classes.map(c=>`<div class="chart-bar"><div class="lbl">${c.nom}</div><div class="track"><div class="fill or" style="width:${(c.moy*10)}%">${c.moy}</div></div></div>`).join('')}
+      <div class="chart-bar"><div class="lbl">CP B</div><div class="track"><div class="fill or" style="width:${moy*10}%">${moy}</div></div></div>
     </div>
   </div>
-  <div class="alert-box warn">3 bulletins non terminés CP B · À finaliser</div>
-  <div class="alert-box">2 enseignants absents · Remplacer</div>
-  <div class="alert-box warn">1 paiement en retard · Relancer le parent</div>
-  <h3>Dernières activités</h3>
+  <h3>Dernières activités (Visites)</h3>
   <table class="dash-table">
     <thead><tr><th>Date</th><th>Activité</th><th>Par</th></tr></thead>
-    <tbody>${activites.map(a=>`<tr><td>${a.date}</td><td>${a.txt}</td><td>${a.par}</td></tr>`).join('')}</tbody>
+    <tbody>${activites.map(a=>`<tr><td>${a.date}</td><td>${a.txt}</td><td>${a.par}</td></tr>`).join('') || '<tr><td colspan="3">Aucune activité récente.</td></tr>'}</tbody>
   </table>`;
 }
 
 function dashboardEnseignant(){
   const d = getData();
   const E = d.eleves;
-  const elevesSuivre = E.slice(0,2).map(e=>({nom:(e.prenom||'')+' '+(e.nom||''), moy:e.moy||6}));
+  if(E.length === 0) {
+    return `<h2 class="dash-title">Bonjour ${S.nom || 'Enseignant'}, Ma classe CP B</h2>
+    <div class="dash-sub">Année ${d.params.annee || '2026-2027'}</div>
+    <div class="empty-state">Aucun élève pour le moment. Ajoutez vos élèves dans <a href="classnum.html">Classe</a>.</div>`;
+  }
+  const moyC = (E.reduce((a,e)=>a+(e.moy||0),0)/E.length).toFixed(2);
+  const elevesSuivre = E.slice(0,2).map(e=>({nom:(e.prenom||'')+' '+(e.nom||''), moy:e.moy||0}));
   return `
-  <h2 class="dash-title">Bonjour M. Goudiaby, Ma classe CP B Groupe 2</h2>
-  <div class="dash-sub">Année ${d.ecole ? d.ecole.annee : '2026-2027'} · Effectif : ${E.length || 43}</div>
+  <h2 class="dash-title">Bonjour ${S.nom || 'Enseignant'}, Ma classe CP B</h2>
+  <div class="dash-sub">Année ${d.params.annee || '2026-2027'} · Effectif : ${E.length}</div>
   <div class="stats">
-    <div class="kpi"><div class="lab">Élèves</div><div class="val">${E.length || 43}</div></div>
-    <div class="kpi"><div class="lab">Absents</div><div class="val">3</div><div class="sub">Aujourd'hui</div></div>
-    <div class="kpi"><div class="lab">Moyenne classe</div><div class="val">6.42</div></div>
-    <div class="kpi warn"><div class="lab">Bulletins à finir</div><div class="val">2</div></div>
-    <div class="kpi"><div class="lab">Prochaine éval.</div><div class="val" style="font-size:16px;padding-top:8px">Demain · Français</div></div>
-  </div>
-  <div class="chart-card"><b>Évolution des moyennes</b>
-    <div class="chart-bars">
-      <div class="chart-bar"><div class="lbl">1er Trimestre</div><div class="track"><div class="fill or" style="width:61%">6.10</div></div></div>
-      <div class="chart-bar"><div class="lbl">2e Trimestre</div><div class="track"><div class="fill or" style="width:64%">6.42</div></div></div>
-      <div class="chart-bar"><div class="lbl">3e Trimestre</div><div class="track"><div class="fill or" style="width:68%">6.80</div></div></div>
-    </div>
+    <div class="kpi"><div class="lab">Élèves</div><div class="val">${E.length}</div></div>
+    <div class="kpi"><div class="lab">Moyenne classe</div><div class="val">${moyC}</div></div>
   </div>
   <h3>Élèves à suivre</h3>
   ${elevesSuivre.map(e=>`<div class="alert-box info"><b>${e.nom}</b> — Moyenne : ${e.moy}/10</div>`).join('')}
@@ -333,7 +291,6 @@ function dashboardEnseignant(){
     <button class="btn nuit" onclick="aller(1)">Faire Appel</button>
     <button class="btn or" onclick="aller(4)">Saisir Notes</button>
     <button class="btn ghost" onclick="window.open('/bulletins-cp-b.html')">Voir Bulletins</button>
-    <button class="btn ghost" onclick="aller(5)">Rapports</button>
   </div>`;
 }
 
@@ -341,109 +298,72 @@ function dashboardParent(){
   const d = getData();
   let e = null;
   if(S.enfant) e = d.eleves.find(x => norm((x.prenom||'') + ' ' + (x.nom||'')).includes(norm(S.enfant)));
-  if(!e) e = {prenom:'Ridial', nom:'Faye', moy:6.57};
-  const notes = [
-    {m:'Français', n:7.00}, {m:'Maths', n:6.50}, {m:'Découverte', n:6.00},
-    {m:'EDD', n:7.50}, {m:'Arts', n:8.00}, {m:'Arabe', n:5.50}
-  ];
+  
+  if(!e) {
+    return `<h2 class="dash-title">Bonjour ${S.nom}</h2>
+    <div class="empty-state">Aucun enfant lié à ce compte. Contactez l'administration.</div>`;
+  }
+  
   return `
   <div class="hero-card">
     <div class="avatar">${esc((e.prenom||'R')[0])}</div>
-    <div class="infos"><b>${e.prenom} ${e.nom}</b><small>CP B · Matricule AA002</small></div>
+    <div class="infos"><b>${e.prenom} ${e.nom}</b><small>CP B</small></div>
   </div>
   <div class="kpi" style="text-align:center;padding:20px">
     <div class="lab">Moyenne du trimestre</div>
-    <div class="val" style="font-size:42px">${e.moy || 6.57}</div>
-    <div class="sub" style="color:var(--v)">Rang 1 sur 43 · Mention Encouragement</div>
-  </div>
-  <div class="chart-card"><b>Notes par matière</b>
-    <div class="chart-bars">
-      ${notes.map(n=>`<div class="chart-bar"><div class="lbl">${n.m}</div><div class="track"><div class="fill" style="width:${n.n*10}%">${n.n}</div></div></div>`).join('')}
-    </div>
-  </div>
-  <div class="stats">
-    <div class="kpi"><div class="lab">Présence</div><div class="val">95%</div></div>
-    <div class="kpi"><div class="lab">Absences</div><div class="val">2 jours</div></div>
-    <div class="kpi"><div class="lab">Paiement</div><div class="val" style="font-size:18px">À jour</div></div>
-    <div class="kpi"><div class="lab">Prochaine compo</div><div class="val" style="font-size:16px">15 déc.</div></div>
+    <div class="val" style="font-size:42px">${e.moy || 0}</div>
   </div>
   <div class="quick-actions">
     <button class="btn or" onclick="window.open('/bulletins-cp-b.html')">Voir Bulletin PDF</button>
-    <a class="btn wa" href="https://wa.me/221779329403" target="_blank">Contacter Maître M. Goudiaby</a>
+    <a class="btn wa" href="https://wa.me/221779329403" target="_blank">Contacter l'école</a>
   </div>`;
 }
 
 function dashboardInspecteur(){
-  const ecoles = [
-    {nom:'Seydi Anta Gadiaga', moy:6.42, statut:'Rapport envoyé', badge:'ok'},
-    {nom:'ECOLE SAG NUM', moy:5.98, statut:'En retard', badge:'wa'},
-    {nom:'Ecole Darou Salam', moy:5.75, statut:'Bulletin terminé', badge:'ok'},
-    {nom:'Ecole Keur Massar II', moy:5.40, statut:'En retard', badge:'wa'},
-    {nom:'Ecole Mballo', moy:5.10, statut:'Rapport envoyé', badge:'ok'},
-    {nom:'Ecole 6', moy:6.10, statut:'Rapport envoyé', badge:'ok'},
-    {nom:'Ecole 7', moy:5.90, statut:'Bulletin terminé', badge:'ok'},
-    {nom:'Ecole 8', moy:6.30, statut:'Rapport envoyé', badge:'ok'}
-  ];
+  const d = getData();
+  if(d.eleves.length === 0) {
+    return `<h2 class="dash-title">Inspection Keur Massar</h2>
+    <div class="empty-state">Aucune donnée d'école disponible pour le moment.</div>`;
+  }
   return `
   <h2 class="dash-title">Inspection Keur Massar</h2>
-  <div class="dash-sub">12 Écoles · 1250 Élèves</div>
+  <div class="dash-sub">Zone en cours de déploiement</div>
   <div class="stats">
-    <div class="kpi"><div class="lab">Taux de réussite zone</div><div class="val">78%</div></div>
-    <div class="kpi"><div class="lab">Moyenne zone</div><div class="val">6.1</div></div>
-    <div class="kpi warn"><div class="lab">Écoles en retard</div><div class="val">3</div></div>
+    <div class="kpi"><div class="lab">Élèves Zone</div><div class="val">${d.eleves.length}</div></div>
   </div>
-  <div class="chart-card"><b>Moyennes par école</b>
-    <div class="chart-bars">
-      ${ecoles.map(e=>`<div class="chart-bar"><div class="lbl">${e.nom}</div><div class="track"><div class="fill" style="width:${e.moy*10}%">${e.moy}</div></div></div>`).join('')}
-    </div>
-  </div>
-  <h3>Liste des écoles</h3>
+  <h3>Écoles du réseau</h3>
   <table class="dash-table">
-    <thead><tr><th>École</th><th>Moyenne</th><th>Statut</th></tr></thead>
-    <tbody>${ecoles.map(e=>`<tr><td>${e.nom}</td><td>${e.moy}</td><td><span class="badge ${e.badge}">${e.statut}</span></td></tr>`).join('')}</tbody>
+    <thead><tr><th>École</th><th>Statut</th></tr></thead>
+    <tbody><tr><td>ECOLE SAG NUM</td><td><span class="badge ok">Actif</span></td></tr></tbody>
   </table>`;
 }
 
 function dashboardAdmin(){
   const comptes = users();
-  const total = comptes.length || 127;
-  const directeurs = comptes.filter(u=>u.role==='directeur').length || 5;
-  const enseignants = comptes.filter(u=>u.role==='enseignant').length || 18;
-  const parents = comptes.filter(u=>u.role==='parent').length || 89;
-  const recents = [
-    {role:'Directeur', ecole:'Lycée Dakar', date:'28/09/2025', statut:'Actif', mail:'directeur.lycee@sag.sn'},
-    {role:'Enseignant', ecole:'CEM Thiès', date:'27/09/2025', statut:'Actif', mail:'ens.cem@sag.sn'},
-    {role:'Parent', ecole:'Élémentaire Rufisque', date:'26/09/2025', statut:'Actif', mail:'parent.rufisque@sag.sn'}
-  ];
+  if(comptes.length === 0) {
+    return `<h2 class="dash-title">Administration</h2><div class="empty-state">Aucun compte créé.</div>`;
+  }
+  const total = comptes.length;
+  const directeurs = comptes.filter(u=>u.role==='directeur').length;
+  const enseignants = comptes.filter(u=>u.role==='enseignant').length;
+  const parents = comptes.filter(u=>u.role==='parent').length;
+  
   return `
   <h2 class="dash-title">Administration ecole-sag-num</h2>
-  <div class="dash-sub">Tableau de bord global · 112 comptes actifs</div>
+  <div class="dash-sub">Gestion des comptes</div>
   <div class="stats">
     <div class="kpi"><div class="lab">Comptes</div><div class="val">${total}</div></div>
-    <div class="kpi"><div class="lab">Actifs</div><div class="val">112</div></div>
     <div class="kpi"><div class="lab">Directeurs</div><div class="val">${directeurs}</div></div>
     <div class="kpi"><div class="lab">Enseignants</div><div class="val">${enseignants}</div></div>
     <div class="kpi"><div class="lab">Parents</div><div class="val">${parents}</div></div>
-    <div class="kpi warn"><div class="lab">Inactifs 30j</div><div class="val">15</div></div>
-  </div>
-  <div class="chart-card"><b>Connexions par jour</b>
-    <div class="chart-bars">
-      ${[['Lun',45],['Mar',52],['Mer',38],['Jeu',60],['Ven',48]].map(x=>`<div class="chart-bar"><div class="lbl">${x[0]}</div><div class="track"><div class="fill" style="width:${x[1]}%">${x[1]}</div></div></div>`).join('')}
-    </div>
   </div>
   <h3>Derniers comptes créés</h3>
   <table class="dash-table">
-    <thead><tr><th>Rôle</th><th>École</th><th>Date</th><th>Statut</th><th>Action</th></tr></thead>
-    <tbody>${recents.map(r=>`<tr><td>${r.role}</td><td>${r.ecole}</td><td>${r.date}</td><td><span class="badge ok">${r.statut}</span></td><td><button class="btn ghost" style="min-height:36px;padding:4px 8px;font-size:12px;margin:0" onclick="suppr('${esc(r.mail)}')">Désactiver</button></td></tr>`).join('')}</tbody>
-  </table>
-  <h3>Alertes système</h3>
-  <div class="alert-box info">✅ Sauvegarde OK · Il y a 2h</div>
-  <div class="alert-box warn">⚠️ Espace stockage 68% · 340 Go / 500 Go utilisés
-    <div class="storage-bar"><div class="fill"></div></div>
-  </div>`;
+    <thead><tr><th>Rôle</th><th>Email</th><th>Action</th></tr></thead>
+    <tbody>${comptes.slice(-3).map(r=>`<tr><td>${r.role}</td><td>${r.mail}</td><td><button class="btn ghost" style="min-height:36px;padding:4px 8px;font-size:12px;margin:0" onclick="suppr('${esc(r.mail)}')">Supprimer</button></td></tr>`).join('')}</tbody>
+  </table>`;
 }
 
-/* ===== rendreDashboard : appelée au début de rendre() ===== */
 function rendreDashboard(role){
   const el = $('dashboard');
   if(!el) return;
@@ -453,56 +373,63 @@ function rendreDashboard(role){
   else if(role==='parent') h = dashboardParent();
   else if(role==='inspecteur') h = dashboardInspecteur();
   else if(role==='admin') h = dashboardAdmin();
-  /* Badge mode démo */
-  if(S && S.demo) h = '<div style="background:#FFE0B2;color:#E65100;text-align:center;font-weight:700;padding:8px;border-radius:8px;margin-bottom:10px">MODE DÉMO - Données fictives</div>' + h;
   el.innerHTML = h;
 }
 
-/* rendre() : fonction existante modifiée UNIQUEMENT pour appeler rendreDashboard en premier */
 function rendre(){
   let r=S.role;
-  rendreDashboard(r); /* AJOUT : dashboard en haut */
+  rendreDashboard(r);
   let m=ROLES[r][menu];m=Array.isArray(m)?m[0]:m;
   $('aT').textContent=m;
   document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('on',i===menu));
   let d=cn(),E=d.eleves,g1=d.params.g1,g2=d.params.g2,n=(g)=>E.filter(e=>e.groupe===g).length,F=E.filter(e=>e.sexe==='F').length,h='';
-  const vide=E.length?'':'<div class="card">Aucune donnée chargée. Ouvrez une fois <a href="classnum.html">Ma Classe</a> pour charger la liste des élèves.</div>';
-  const eff=`<div class="stats"><div><b>${E.length}</b>élèves</div><div><b>${F}</b>filles</div><div><b>${E.length-F}</b>garçons</div></div><div class="card">${esc(g1)} : <b>${n(g1)}</b><br>${esc(g2)} : <b>${n(g2)}</b></div>`;
-  if(r==='enseignant'){h='<div class="card">Choisissez un menu en bas : il ouvre directement la classe.</div>'}
-  else if(m==='Tableau de bord'||m==='Accueil'&&r!=='parent'){h=eff+vide+`<div class="card">Solde caisse : <b>${(+d.solde||0).toLocaleString('fr-FR')} FCFA</b></div>`}
-  else if(m==='Classes'){h=`<div class="card"><b>CP B</b> (double flux) - ${E.length} élèves<br>${esc(g1)} : ${n(g1)}<br>${esc(g2)} : ${n(g2)}</div>`+vide}
-  else if(m==='Créer un compte'){h=`<div class="card"><b>Créer un compte</b><input id="cNom" placeholder="Nom complet"><input id="cMail" type="email" placeholder="Email @sag.sn" autocapitalize="none"><div class="err" id="cMailErr"></div><input id="cPwd" type="password" placeholder="Mot de passe (6 caractères min.)"><div class="err" id="cPwdErr"></div><select id="cRole"><option value="enseignant">Enseignant</option><option value="parent">Parent</option><option value="directeur">Directeur</option><option value="admin">Admin</option><option value="inspecteur">Inspecteur</option></select><div class="err" id="cRoleErr"></div><input id="cEnf" placeholder="Parent : nom de l'enfant"><button class="btn or" onclick="creerParAdmin()">Créer le compte</button></div>`}
-  else if(m==='Enseignants'||m==='Comptes'){let u=users().filter(x=>m==='Comptes'||x.role==='enseignant');h=(u.map(x=>`<div class="card"><b>${esc(x.nom)}</b> - ${esc(x.role)}<br>${esc(x.mail)} ${m==='Comptes'?`<button class="btn ghost" onclick="suppr('${esc(x.mail)}')">Supprimer</button>`:''}</div>`).join('')||'<div class="card">Aucun compte pour le moment.</div>')}
-  else if(m==='Élèves'){h=`<input placeholder="Rechercher (élève, parent, groupe)" oninput="filtre(this.value)"><div id="lst"></div>`}
+  const vide=E.length?'':'<div class="card">Aucune donnée chargée.</div>';
+  
+  if(m==='Tableau de bord'||m==='Accueil'&&r!=='parent'){h=vide}
+  else if(m==='Classes'){h=`<div class="card"><b>CP B</b> - ${E.length} élèves</div>`+vide}
+  else if(m==='Créer un compte'){h=`<div class="card"><b>Créer un compte</b><input id="cNom" placeholder="Nom complet"><input id="cMail" type="email" placeholder="Email @sag.sn"><div class="err" id="cMailErr"></div><input id="cPwd" type="password" placeholder="Mot de passe (6 car. min.)"><div class="err" id="cPwdErr"></div><select id="cRole"><option value="enseignant">Enseignant</option><option value="parent">Parent</option><option value="directeur">Directeur</option><option value="admin">Admin</option><option value="inspecteur">Inspecteur</option></select><div class="err" id="cRoleErr"></div><input id="cEnf" placeholder="Parent : nom de l'enfant"><button class="btn or" onclick="creerParAdmin()">Créer le compte</button></div>`}
+  else if(m==='Enseignants'||m==='Comptes'){let u=users().filter(x=>m==='Comptes'||x.role==='enseignant');h=(u.map(x=>`<div class="card"><b>${esc(x.nom)}</b> - ${esc(x.role)}<br>${esc(x.mail)} ${m==='Comptes'?`<button class="btn ghost" onclick="suppr('${esc(x.mail)}')">Supprimer</button>`:''}</div>`).join('')||'<div class="card">Aucun compte.</div>')}
+  else if(m==='Élèves'){h=`<input placeholder="Rechercher..." oninput="filtre(this.value)"><div id="lst"></div>`}
   else if(m==='Finances'){h=`<div class="card">Solde : <b>${(+d.solde||0).toLocaleString('fr-FR')} FCFA</b><br>Opérations : ${d.caisse.length}</div><a class="btn or" href="classnum.html#caisse">Ouvrir la caisse</a>`}
-  else if(m==='Rapports'&&r==='directeur'){h=eff+vide+'<button class="btn nuit np" onclick="window.print()">🖨️ Imprimer</button>'}
+  else if(m==='Rapports'&&r==='directeur'){h=vide+'<button class="btn nuit np" onclick="window.print()">🖨️ Imprimer</button>'}
   else if(r==='parent'){let e=E.find(x=>S.enfant&&norm(x.nom).includes(norm(S.enfant)));
-   if(!e&&!S.demo)h='<div class="card">Enfant non trouvé. Vérifiez le nom donné à l\'inscription.</div>';
-   else if(!e)h='<div class="card">Mode démo : aucun élève réel n\'est affiché.</div>';
-   else if(m==='Accueil'||m==='Mon Dossier')h=`<div class="card"><b>${esc(e.nom)}</b><br>${esc(e.groupe)}<br>Parent : ${esc(e.parent||'-')} ${esc(e.tel||'')}<br>Né(e) le : ${esc(e.naissance||'-')}</div>`;
-   else if(m==='Paiement')h=`<div class="card">Le paiement se fait à l'école. Envoyez la preuve de paiement sur WhatsApp.</div><a class="btn wa" href="https://wa.me/221779329403" target="_blank">💬 WhatsApp école</a>`;
-   else h=`<div class="card">${d.notes.filter(x=>x.eleveId===e.id).length} note(s) saisie(s) par l'enseignant.</div>`}
-  else if(m==='Paramètres'){h=`<div class="card">École : ECOLE SAG NUM<br>Année : ${esc(d.params.annee||'2026-2027')}</div><button class="btn or" onclick="exporter()">Exporter les comptes (JSON)</button><a class="btn ghost" href="classnum.html#params">Sauvegarde des élèves (classnum)</a>`}
-  else if(m==='Écoles'){h=`<div class="card"><b>ECOLE SAG NUM</b><br>Ecole Elementaire Seydi Anta Gadiaga<br>Yeumbeul, Dakar - ${E.length} élèves</div>`+vide}
-  else if(m==='Visites'){let v=lire('sag_visites',[]);h=`<input id="vD" type="date"><textarea id="vN" rows="3" placeholder="Observation de la visite"></textarea><button class="btn or" onclick="visite()">Enregistrer la visite</button>`+v.map(x=>`<div class="card"><b>${esc(x.d)}</b><br>${esc(x.n)}</div>`).join('')}
-  else if(m==='Rapports'){let v=lire('sag_visites',[]);h=`<div class="card">Visites enregistrées : <b>${v.length}</b></div>`+v.map(x=>`<div class="card"><b>${esc(x.d)}</b><br>${esc(x.n)}</div>`).join('')+'<button class="btn nuit np" onclick="window.print()">🖨️ Imprimer</button>'}
+   if(!e)h='<div class="empty-state">Aucun enfant lié à ce compte. Contactez l\'administration.</div>';
+   else if(m==='Accueil'||m==='Mon Dossier')h=`<div class="card"><b>${esc(e.nom)}</b><br>${esc(e.groupe)}</div>`;
+   else if(m==='Paiement')h=`<div class="card">Le paiement se fait à l'école.</div>`;
+   else h=`<div class="card">${d.notes.filter(x=>x.eleveId===e.id).length} note(s) saisie(s).</div>`}
+  else if(m==='Paramètres'){h=`<div class="card">École : ECOLE SAG NUM<br>Année : ${esc(d.params.annee||'2026-2027')}</div><button class="btn or" onclick="exporter()">Exporter les comptes (JSON)</button><a class="btn ghost" href="classnum.html#params">Sauvegarde des élèves</a>`}
+  else if(m==='Écoles'){h=`<div class="card"><b>ECOLE SAG NUM</b></div>`+vide}
+  else if(m==='Visites'){let v=lire('sag_visites',[]);h=`<input id="vD" type="date"><textarea id="vN" rows="3" placeholder="Observation"></textarea><button class="btn or" onclick="visite()">Enregistrer la visite</button>`+v.map(x=>`<div class="card"><b>${esc(x.d)}</b><br>${esc(x.n)}</div>`).join('')}
+  else if(m==='Rapports'){let v=lire('sag_visites',[]);h=`<div class="card">Visites : <b>${v.length}</b></div>`+v.map(x=>`<div class="card"><b>${esc(x.d)}</b><br>${esc(x.n)}</div>`).join('')+'<button class="btn nuit np" onclick="window.print()">🖨️ Imprimer</button>'}
   $('main-content').innerHTML=h;if($('lst'))filtre('')
 }
 
 function filtre(q){q=norm(q);let E=cn().eleves.filter(e=>!q||norm(e.nom+' '+e.parent+' '+e.groupe).includes(q));
  $('lst').innerHTML=`<p><b>${E.length}</b> élève(s)</p><table><tr><th>Nom</th><th>Groupe</th><th></th></tr>`+E.map(e=>`<tr><td>${esc(e.nom)}</td><td>${esc(String(e.groupe).slice(-10))}</td><td>${e.tel?`<a href="https://wa.me/221${String(e.tel).replace(/\D/g,'').slice(-9)}" target="_blank">💬</a>`:''}</td></tr>`).join('')+'</table>'}
+
 async function visite(){
- if(ro())return;
  if(!await verifierSession())return;
  if(!vD.value||!vN.value.trim())return msgErr('Date et observation obligatoires');
  let v=lire('sag_visites',[]);v.push({d:vD.value,n:vN.value.trim()});localStorage.setItem('sag_visites',JSON.stringify(v));msgOk('Visite enregistrée');rendre()}
+
 async function suppr(m){
- if(ro())return;
  if(!await verifierSession())return;
  if(!S||S.role!=='admin')return msgErr('Réservé aux Administrateurs.');
  if(m===S.mail)return msgErr('Vous ne pouvez pas supprimer votre propre compte.');
  if(!confirm('Supprimer ce compte ?'))return;
  localStorage.setItem('sag_users',JSON.stringify(users().filter(u=>u.mail!==m)));msgOk('Compte supprimé');rendre()}
+
 function exporter(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(users().map(u=>({nom:u.nom,mail:u.mail,role:u.role})),null,1)],{type:'application/json'}));a.download='comptes_sag_num.json';a.click()}
-stats();majSetup();if(S){S.demo?sessionStorage.setItem('sagDemo','1'):0;verifierSession().then(ok=>{if(ok)demarrerApp()})}else if(location.hash==='#inscription'){ecran('login');insc.classList.remove('hide')}
+
+/* ===== INITIALISATION ET SÉCURITÉ ===== */
+stats();majSetup();
+if(S){
+  verifierSession().then(ok=>{
+    if(ok) demarrerApp();
+    else ecran('login');
+  });
+} else {
+  ecran('landing');
+  if(location.hash==='#inscription'){ecran('login');insc.classList.remove('hide')}
+}
 </script></body></html>
