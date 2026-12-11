@@ -77,7 +77,6 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{background:var(--n);
  <div class="pad">
   <div class="stats"><div><b id="sE">0</b>élèves</div><div><b id="sG">2</b>groupes</div><div><b id="sC">0</b>comptes</div></div>
   <button class="btn or" onclick="ecran('login')" style="font-size:18px">Se connecter</button>
-  <button class="btn ghost" onclick="ecran('login');ouvrirInscription()" style="font-size:18px;margin-bottom:12px">Créer mon vrai compte</button>
   <a class="btn wa" href="https://wa.me/221779329403" target="_blank" rel="noopener">💬 Nous contacter sur WhatsApp</a>
   <h2>Nos 5 Espaces</h2>
   <div class="card"><b>Parent</b> - notes, dossier, paiement</div><div class="card"><b>Enseignant</b> - classe, appel, bulletins</div><div class="card"><b>Directeur</b> - pilotage de l'école</div><div class="card"><b>Administrateur</b> - comptes et paramètres</div><div class="card"><b>Inspecteur</b> - écoles, visites, rapports</div>
@@ -97,17 +96,11 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{background:var(--n);
 <section id="login" class="hide pad">
  <button class="btn ghost" onclick="ecran('landing')">← Retour</button>
  <h2 style="text-align:center">Connexion</h2>
- <div class="card"><input id="lMail" type="email" placeholder="Email" autocomplete="username"><input id="lPwd" type="password" placeholder="Mot de passe" autocomplete="current-password">
- <button class="btn nuit" onclick="connexion()">Se connecter</button></div>
- <button class="btn ghost" onclick="ouvrirInscription()">Créer mon vrai compte</button>
- <div id="insc" class="card hide"><b id="iTitre">Créer mon compte (Enseignant ou Parent)</b>
- <input id="rNom" placeholder="Nom complet">
- <input id="rMail" type="email" placeholder="Email @sag.sn" autocapitalize="none" autocomplete="off"><div class="err" id="rMailErr"></div>
- <input id="rPwd" type="password" placeholder="Mot de passe (6 caractères min.)"><div class="err" id="rPwdErr"></div>
- <select id="rRole"><option value="enseignant">Enseignant</option><option value="parent">Parent</option></select><div class="err" id="rRoleErr"></div>
- <input id="rEnf" placeholder="Parent : nom de votre enfant (tel qu'à l'école)"><button class="btn or" onclick="inscrire()">Créer le compte</button>
- <small>Compte enregistré sur cet appareil. Les comptes Directeur, Admin et Inspecteur sont créés par un Administrateur.</small></div>
- <button class="btn ghost hide" id="bSetup" onclick="setupAdmin()">Première installation : créer l'Administrateur</button>
+ <div class="card">
+  <input id="lMail" type="email" placeholder="Email" autocomplete="username">
+  <input id="lPwd" type="password" placeholder="Mot de passe" autocomplete="current-password">
+  <button class="btn nuit" onclick="connexion()">Se connecter</button>
+ </div>
 </section>
 
 <!-- ============ APPLICATION ============ -->
@@ -148,8 +141,7 @@ function msg(t){ notify(t); }
 function msgErr(t){ notify(t,'err'); }
 function msgOk(t){ notify(t,'ok'); }
 
-function ro(){return false;} /* Plus de mode démo, donc plus de lecture seule */
-function ecran(n){if(n==='login')majSetup();['landing','login','app'].forEach(x=>$(x).classList.toggle('hide',x!==n));window.scrollTo(0,0)}
+function ecran(n){['landing','login','app'].forEach(x=>$(x).classList.toggle('hide',x!==n));window.scrollTo(0,0)}
 function stats(){let d=cn();$('sE').textContent=d.eleves.length;$('sC').textContent=users().length}
 
 function demande(){let n=dNom.value.trim(),t=dTel.value.trim();if(!n||!t)return msgErr('Nom et téléphone du parent obligatoires');
@@ -161,47 +153,69 @@ function demande(){let n=dNom.value.trim(),t=dTel.value.trim();if(!n||!t)return 
 const EMAIL_OK=/^[a-z0-9._%+\-]+@sag\.sn$/;
 const MSG_MAIL="Utilisez votre email @sag.sn de l'école. Les Gmail, Yahoo et autres sont refusés.";
 const MSG_PWD="Mot de passe trop court, 6 caractères minimum.";
-const ROLES_PUB=['enseignant','parent'];
 const ROLES_ALL=['directeur','enseignant','parent','admin','inspecteur'];
 const SEL='SAGNUM-2026-v1';
 const signer=(m,r,h)=>sha(m+'|'+r+'|'+h+'|'+SEL);
 const nettoyer=t=>String(t||'').trim().toLowerCase();
-const adminExiste=()=>users().some(u=>u.role==='admin');
-let modeSetup=false;
-function setErr(id,t){$(id).textContent=t||''}
+
+function setErr(id,t){if($(id))$(id).textContent=t||''}
 function valider(mail,pwd,eMail,ePwd){let ok=true;setErr(eMail,'');setErr(ePwd,'');
  if(!EMAIL_OK.test(mail)){setErr(eMail,MSG_MAIL);ok=false}
  if(String(pwd).length<6){setErr(ePwd,MSG_PWD);ok=false}return ok}
-function majSetup(){$('bSetup').classList.toggle('hide',adminExiste())}
-function ouvrirInscription(){modeSetup=false;$('iTitre').textContent='Créer mon compte (Enseignant ou Parent)';rRole.classList.remove('hide');rEnf.classList.remove('hide');insc.classList.toggle('hide')}
-function setupAdmin(){if(adminExiste())return msgErr('Un Administrateur existe déjà.');modeSetup=true;$('iTitre').textContent="Première installation : compte Administrateur de l'école";rRole.classList.add('hide');rEnf.classList.add('hide');insc.classList.remove('hide')}
+
+/* ===== INITIALISATION COMPTE ADMIN DE SECOURS ===== */
+function initAdminSecours(){
+  let u=users();
+  if(u.length===0){
+    const mail='admin@sag.sn',pwd='admin123';
+    sha(mail+':'+pwd).then(h=>{
+      signer(mail,'admin',h).then(sig=>{
+        u.push({nom:'Administrateur de secours',mail,role:'admin',enfant:'',h,sig});
+        localStorage.setItem('sag_users',JSON.stringify(u));
+        msgOk('Compte Admin de secours créé : admin@sag.sn / admin123');
+      });
+    });
+  }
+}
+initAdminSecours();
+
 async function creerCompte(o){
+ /* SÉCURITÉ : Seul l'Admin connecté peut créer un compte */
+ if(!S || S.role !== 'admin') return msgErr('Accès refusé : Seul l\'Administrateur peut créer un compte.');
+ if(!await verifierSession()) return false;
+ 
  let mail=nettoyer(o.mail);
  if(!valider(mail,o.pwd,o.eMail,o.ePwd))return false;
  if(!o.nom||!o.nom.trim()){msgErr('Nom obligatoire');return false}
- if(!ROLES_ALL.includes(o.role)||!o.rolesAutorises.includes(o.role)){setErr(o.eRole,"Ce rôle n'est pas autorisé.");return false}
+ if(!ROLES_ALL.includes(o.role)){setErr(o.eRole,"Ce rôle n'est pas autorisé.");return false}
  if(users().some(u=>u.mail===mail)){setErr(o.eMail,'Cet email existe déjà.');return false}
+ 
  let h=await sha(mail+':'+o.pwd),u=users();
  u.push({nom:o.nom.trim(),mail,role:o.role,enfant:(o.enfant||'').trim(),h,sig:await signer(mail,o.role,h)});
- localStorage.setItem('sag_users',JSON.stringify(u));return true}
-async function inscrire(){setErr('rRoleErr','');
- let role=modeSetup?'admin':rRole.value,autorises=modeSetup?(adminExiste()?[]:['admin']):ROLES_PUB;
- if(await creerCompte({nom:rNom.value,mail:rMail.value,pwd:rPwd.value,role,enfant:rEnf.value,rolesAutorises:autorises,eMail:'rMailErr',ePwd:'rPwdErr',eRole:'rRoleErr'})){
-  msgOk(modeSetup?'Compte Administrateur créé. Connectez-vous.':'Compte créé. Connectez-vous.');insc.classList.add('hide');[rNom,rMail,rPwd,rEnf].forEach(x=>x.value='');modeSetup=false;stats();majSetup()}}
+ localStorage.setItem('sag_users',JSON.stringify(u));return true;
+}
 
 async function creerParAdmin(){
  if(!await verifierSession()){return;}
  if(!S||S.role!=='admin')return msgErr('Seul un Administrateur peut créer ce compte.');
- if(await creerCompte({nom:cNom.value,mail:cMail.value,pwd:cPwd.value,role:cRole.value,enfant:cEnf.value,rolesAutorises:ROLES_ALL,eMail:'cMailErr',ePwd:'cPwdErr',eRole:'cRoleErr'})){msgOk('Compte créé : '+nettoyer(cMail.value));menu=0;rendre()}}
+ if(await creerCompte({nom:cNom.value,mail:cMail.value,pwd:cPwd.value,role:cRole.value,enfant:cEnf.value,eMail:'cMailErr',ePwd:'cPwdErr',eRole:'cRoleErr'})){
+  msgOk('Compte créé : '+nettoyer(cMail.value));
+  rendre(); /* Met à jour le tableau */
+ }
+}
 
-async function connexion(){let m=nettoyer(lMail.value),h=await sha(m+':'+lPwd.value);
- let us=users(),i=us.findIndex(x=>x.mail===m&&x.h===h);if(i<0)return msgErr('Email ou mot de passe incorrect');let u=us[i];
+async function connexion(){
+ let m=nettoyer(lMail.value),h=await sha(m+':'+lPwd.value);
+ let us=users(),i=us.findIndex(x=>x.mail===m&&x.h===h);
+ if(i<0)return msgErr('Email ou mot de passe incorrect');
+ let u=us[i];
  if(!ROLES_ALL.includes(u.role))return msgErr('Compte invalide.');
- if(u.sig){if(u.sig!==await signer(u.mail,u.role,u.h))return msgErr('Compte invalide : le rôle a été modifié. Contactez un Administrateur.')}
- else{
-  if(!ROLES_PUB.includes(u.role))return msgErr('Ce compte doit être recréé par un Administrateur.');
-  u.sig=await signer(u.mail,u.role,u.h);us[i]=u;localStorage.setItem('sag_users',JSON.stringify(us))}
- S={nom:u.nom,mail:m,role:u.role,enfant:u.enfant};entrer()}
+ if(u.sig){
+   if(u.sig!==await signer(u.mail,u.role,u.h))return msgErr('Compte invalide : le rôle a été modifié. Contactez un Administrateur.');
+ }
+ S={nom:u.nom,mail:m,role:u.role,enfant:u.enfant};
+ entrer();
+}
 
 async function verifierSession(){
  if(!S)return false;
@@ -217,18 +231,20 @@ const ROLES={
  directeur:['Tableau de bord','Classes','Enseignants','Élèves','Finances','Rapports'],
  enseignant:[['Ma Classe','accueil'],['Appel','jour'],['Mes Élèves','liste'],['Renforcement 12.1 à 12.8','renf-dash'],['Notes','bul'],['Bulletins','bul'],['Caisse','caisse'],['Bulletins CP B','bulletins']],
  parent:['Accueil','Notes de mon enfant','Mon Dossier','Paiement'],
- admin:['Comptes','Créer un compte','Classes','Paramètres'],inspecteur:['Écoles','Visites','Rapports']};
+ admin:['Tableau de bord','Comptes','Créer un compte','Classes','Paramètres'],
+ inspecteur:['Écoles','Visites','Rapports']};
 
 function demarrerApp(){
  ecran('app');let r=S.role;
- $('nav').innerHTML=ROLES[r].map((m,i)=>`<button onclick="aller(${i})" id="nb${i}">${esc(Array.isArray(m)?m[0]:m)}</button>`).join('');rendre()}
+ $('nav').innerHTML=ROLES[r].map((m,i)=>`<button onclick="aller(${i})" id="nb${i}">${esc(Array.isArray(m)?m[0]:m)}</button>`).join('');
+ menu=0; /* Remet le menu à zéro à la connexion */
+ rendre();
+}
 
 function aller(i){let m=ROLES[S.role][i];if(Array.isArray(m)){if(m[1]==='bulletins'){window.open('/bulletins-cp-b.html','_blank');return}location.href='classnum.html#'+m[1];return}menu=i;rendre()}
 
 /* ===== getData : retourne uniquement les vraies données ===== */
-function getData(){
-  return cn();
-}
+function getData(){ return cn(); }
 
 /* ===== Fonctions des dashboards (Données Réelles Uniquement) ===== */
 function dashboardDirecteur(){
@@ -241,13 +257,13 @@ function dashboardDirecteur(){
   const activites = lire('sag_visites',[]).map(v=>({date:v.d, txt:v.n, par:'Inspection'}));
   
   if(E.length === 0) {
-    return `<h2 class="dash-title">Bonjour ${S.nom || 'M. Fall'}, Directeur Seydi Anta Gadiaga</h2>
+    return `<h2 class="dash-title">Bonjour ${S.nom || 'Directeur'}, Directeur Seydi Anta Gadiaga</h2>
     <div class="dash-sub">Vue d'ensemble de l'école · ${d.params.annee || '2026-2027'}</div>
     <div class="empty-state">Aucun élève pour le moment. Ajoutez vos élèves dans <a href="classnum.html">Classe</a>.</div>`;
   }
 
   return `
-  <h2 class="dash-title">Bonjour ${S.nom || 'M. Fall'}, Directeur Seydi Anta Gadiaga</h2>
+  <h2 class="dash-title">Bonjour ${S.nom || 'Directeur'}, Directeur Seydi Anta Gadiaga</h2>
   <div class="dash-sub">Vue d'ensemble de l'école · ${d.params.annee || '2026-2027'}</div>
   <div class="stats">
     <div class="kpi"><div class="lab">Élèves</div><div class="val">${E.length}</div></div>
@@ -340,9 +356,32 @@ function dashboardInspecteur(){
 
 function dashboardAdmin(){
   const comptes = users();
+  
+  /* Section de création de compte intégrée directement au dashboard Admin */
+  const formCreation = `
+  <div class="card" style="margin-top:20px; border:1px solid var(--o)">
+    <h3>Créer un compte utilisateur</h3>
+    <input id="cNom" placeholder="Nom complet">
+    <input id="cMail" type="email" placeholder="Email @sag.sn" autocapitalize="none">
+    <div class="err" id="cMailErr"></div>
+    <input id="cPwd" type="password" placeholder="Mot de passe temporaire (6 car. min.)">
+    <div class="err" id="cPwdErr"></div>
+    <select id="cRole">
+      <option value="directeur">Directeur</option>
+      <option value="enseignant">Enseignant</option>
+      <option value="parent">Parent</option>
+      <option value="inspecteur">Inspecteur</option>
+      <option value="admin">Admin</option>
+    </select>
+    <div class="err" id="cRoleErr"></div>
+    <input id="cEnf" placeholder="Parent : nom de l'enfant (optionnel)">
+    <button class="btn or" onclick="creerParAdmin()">Créer le compte</button>
+  </div>`;
+
   if(comptes.length === 0) {
-    return `<h2 class="dash-title">Administration</h2><div class="empty-state">Aucun compte créé.</div>`;
+    return `<h2 class="dash-title">Administration</h2><div class="empty-state">Aucun compte créé.</div>${formCreation}`;
   }
+  
   const total = comptes.length;
   const directeurs = comptes.filter(u=>u.role==='directeur').length;
   const enseignants = comptes.filter(u=>u.role==='enseignant').length;
@@ -357,10 +396,22 @@ function dashboardAdmin(){
     <div class="kpi"><div class="lab">Enseignants</div><div class="val">${enseignants}</div></div>
     <div class="kpi"><div class="lab">Parents</div><div class="val">${parents}</div></div>
   </div>
+  
+  ${formCreation}
+
   <h3>Derniers comptes créés</h3>
   <table class="dash-table">
-    <thead><tr><th>Rôle</th><th>Email</th><th>Action</th></tr></thead>
-    <tbody>${comptes.slice(-3).map(r=>`<tr><td>${r.role}</td><td>${r.mail}</td><td><button class="btn ghost" style="min-height:36px;padding:4px 8px;font-size:12px;margin:0" onclick="suppr('${esc(r.mail)}')">Supprimer</button></td></tr>`).join('')}</tbody>
+    <thead><tr><th>Rôle</th><th>École</th><th>Email</th><th>Action</th></tr></thead>
+    <tbody>
+      ${comptes.slice(-5).reverse().map(r=>`
+        <tr>
+          <td>${r.role}</td>
+          <td>Seydi Anta Gadiaga</td>
+          <td>${r.mail}</td>
+          <td><button class="btn ghost" style="min-height:36px;padding:4px 8px;font-size:12px;margin:0" onclick="suppr('${esc(r.mail)}')">Désactiver</button></td>
+        </tr>
+      `).join('')}
+    </tbody>
   </table>`;
 }
 
@@ -378,30 +429,37 @@ function rendreDashboard(role){
 
 function rendre(){
   let r=S.role;
-  rendreDashboard(r);
   let m=ROLES[r][menu];m=Array.isArray(m)?m[0]:m;
   $('aT').textContent=m;
   document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('on',i===menu));
-  let d=cn(),E=d.eleves,g1=d.params.g1,g2=d.params.g2,n=(g)=>E.filter(e=>e.groupe===g).length,F=E.filter(e=>e.sexe==='F').length,h='';
-  const vide=E.length?'':'<div class="card">Aucune donnée chargée.</div>';
   
-  if(m==='Tableau de bord'||m==='Accueil'&&r!=='parent'){h=vide}
-  else if(m==='Classes'){h=`<div class="card"><b>CP B</b> - ${E.length} élèves</div>`+vide}
-  else if(m==='Créer un compte'){h=`<div class="card"><b>Créer un compte</b><input id="cNom" placeholder="Nom complet"><input id="cMail" type="email" placeholder="Email @sag.sn"><div class="err" id="cMailErr"></div><input id="cPwd" type="password" placeholder="Mot de passe (6 car. min.)"><div class="err" id="cPwdErr"></div><select id="cRole"><option value="enseignant">Enseignant</option><option value="parent">Parent</option><option value="directeur">Directeur</option><option value="admin">Admin</option><option value="inspecteur">Inspecteur</option></select><div class="err" id="cRoleErr"></div><input id="cEnf" placeholder="Parent : nom de l'enfant"><button class="btn or" onclick="creerParAdmin()">Créer le compte</button></div>`}
-  else if(m==='Enseignants'||m==='Comptes'){let u=users().filter(x=>m==='Comptes'||x.role==='enseignant');h=(u.map(x=>`<div class="card"><b>${esc(x.nom)}</b> - ${esc(x.role)}<br>${esc(x.mail)} ${m==='Comptes'?`<button class="btn ghost" onclick="suppr('${esc(x.mail)}')">Supprimer</button>`:''}</div>`).join('')||'<div class="card">Aucun compte.</div>')}
-  else if(m==='Élèves'){h=`<input placeholder="Rechercher..." oninput="filtre(this.value)"><div id="lst"></div>`}
-  else if(m==='Finances'){h=`<div class="card">Solde : <b>${(+d.solde||0).toLocaleString('fr-FR')} FCFA</b><br>Opérations : ${d.caisse.length}</div><a class="btn or" href="classnum.html#caisse">Ouvrir la caisse</a>`}
-  else if(m==='Rapports'&&r==='directeur'){h=vide+'<button class="btn nuit np" onclick="window.print()">🖨️ Imprimer</button>'}
-  else if(r==='parent'){let e=E.find(x=>S.enfant&&norm(x.nom).includes(norm(S.enfant)));
-   if(!e)h='<div class="empty-state">Aucun enfant lié à ce compte. Contactez l\'administration.</div>';
-   else if(m==='Accueil'||m==='Mon Dossier')h=`<div class="card"><b>${esc(e.nom)}</b><br>${esc(e.groupe)}</div>`;
-   else if(m==='Paiement')h=`<div class="card">Le paiement se fait à l'école.</div>`;
-   else h=`<div class="card">${d.notes.filter(x=>x.eleveId===e.id).length} note(s) saisie(s).</div>`}
-  else if(m==='Paramètres'){h=`<div class="card">École : ECOLE SAG NUM<br>Année : ${esc(d.params.annee||'2026-2027')}</div><button class="btn or" onclick="exporter()">Exporter les comptes (JSON)</button><a class="btn ghost" href="classnum.html#params">Sauvegarde des élèves</a>`}
-  else if(m==='Écoles'){h=`<div class="card"><b>ECOLE SAG NUM</b></div>`+vide}
-  else if(m==='Visites'){let v=lire('sag_visites',[]);h=`<input id="vD" type="date"><textarea id="vN" rows="3" placeholder="Observation"></textarea><button class="btn or" onclick="visite()">Enregistrer la visite</button>`+v.map(x=>`<div class="card"><b>${esc(x.d)}</b><br>${esc(x.n)}</div>`).join('')}
-  else if(m==='Rapports'){let v=lire('sag_visites',[]);h=`<div class="card">Visites : <b>${v.length}</b></div>`+v.map(x=>`<div class="card"><b>${esc(x.d)}</b><br>${esc(x.n)}</div>`).join('')+'<button class="btn nuit np" onclick="window.print()">🖨️ Imprimer</button>'}
-  $('main-content').innerHTML=h;if($('lst'))filtre('')
+  /* Affiche le dashboard UNIQUEMENT sur l'onglet d'accueil/tableau de bord */
+  if(menu===0 || m==='Tableau de bord' || m==='Accueil') {
+    rendreDashboard(r);
+    $('main-content').innerHTML = ''; 
+  } else {
+    $('dashboard').innerHTML = '';
+    let d=cn(),E=d.eleves,g1=d.params.g1,g2=d.params.g2,n=(g)=>E.filter(e=>e.groupe===g).length,F=E.filter(e=>e.sexe==='F').length,h='';
+    const vide=E.length?'':'<div class="card">Aucune donnée chargée.</div>';
+    
+    if(m==='Classes'){h=`<div class="card"><b>CP B</b> - ${E.length} élèves</div>`+vide}
+    else if(m==='Comptes'){let u=users();h=(u.map(x=>`<div class="card"><b>${esc(x.nom)}</b> - ${esc(x.role)}<br>${esc(x.mail)} <button class="btn ghost" onclick="suppr('${esc(x.mail)}')">Supprimer</button></div>`).join('')||'<div class="card">Aucun compte.</div>')}
+    else if(m==='Créer un compte'){h=`<div class="empty-state">Formulaire disponible directement sur le Tableau de bord.</div>`}
+    else if(m==='Élèves'){h=`<input placeholder="Rechercher..." oninput="filtre(this.value)"><div id="lst"></div>`}
+    else if(m==='Finances'){h=`<div class="card">Solde : <b>${(+d.solde||0).toLocaleString('fr-FR')} FCFA</b><br>Opérations : ${d.caisse.length}</div><a class="btn or" href="classnum.html#caisse">Ouvrir la caisse</a>`}
+    else if(m==='Rapports'&&r==='directeur'){h=vide+'<button class="btn nuit np" onclick="window.print()">🖨️ Imprimer</button>'}
+    else if(r==='parent'){let e=E.find(x=>S.enfant&&norm(x.nom).includes(norm(S.enfant)));
+     if(!e)h='<div class="empty-state">Aucun enfant lié à ce compte. Contactez l\'administration.</div>';
+     else if(m==='Mon Dossier')h=`<div class="card"><b>${esc(e.nom)}</b><br>${esc(e.groupe)}</div>`;
+     else if(m==='Paiement')h=`<div class="card">Le paiement se fait à l'école.</div>`;
+     else h=`<div class="card">${d.notes.filter(x=>x.eleveId===e.id).length} note(s) saisie(s).</div>`}
+    else if(m==='Paramètres'){h=`<div class="card">École : ECOLE SAG NUM<br>Année : ${esc(d.params.annee||'2026-2027')}</div><button class="btn or" onclick="exporter()">Exporter les comptes (JSON)</button>`}
+    else if(m==='Écoles'){h=`<div class="card"><b>ECOLE SAG NUM</b></div>`+vide}
+    else if(m==='Visites'){let v=lire('sag_visites',[]);h=`<input id="vD" type="date"><textarea id="vN" rows="3" placeholder="Observation"></textarea><button class="btn or" onclick="visite()">Enregistrer la visite</button>`+v.map(x=>`<div class="card"><b>${esc(x.d)}</b><br>${esc(x.n)}</div>`).join('')}
+    else if(m==='Rapports'){let v=lire('sag_visites',[]);h=`<div class="card">Visites : <b>${v.length}</b></div>`+v.map(x=>`<div class="card"><b>${esc(x.d)}</b><br>${esc(x.n)}</div>`).join('')+'<button class="btn nuit np" onclick="window.print()">🖨️ Imprimer</button>'}
+    $('main-content').innerHTML=h;
+    if($('lst'))filtre('');
+  }
 }
 
 function filtre(q){q=norm(q);let E=cn().eleves.filter(e=>!q||norm(e.nom+' '+e.parent+' '+e.groupe).includes(q));
@@ -422,7 +480,7 @@ async function suppr(m){
 function exporter(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(users().map(u=>({nom:u.nom,mail:u.mail,role:u.role})),null,1)],{type:'application/json'}));a.download='comptes_sag_num.json';a.click()}
 
 /* ===== INITIALISATION ET SÉCURITÉ ===== */
-stats();majSetup();
+stats();
 if(S){
   verifierSession().then(ok=>{
     if(ok) demarrerApp();
@@ -430,6 +488,5 @@ if(S){
   });
 } else {
   ecran('landing');
-  if(location.hash==='#inscription'){ecran('login');insc.classList.remove('hide')}
 }
 </script></body></html>
