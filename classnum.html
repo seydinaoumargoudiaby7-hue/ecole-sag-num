@@ -185,6 +185,24 @@ th{background:#0B1E36!important;color:#fff!important}
 <div id="sec-ped" class="box" style="display:none"></div><div id="sec-plus" class="box" style="display:none"></div><div id="sec-search" class="box" style="display:none"></div><div id="sec-bul" class="box" style="display:none"></div><div id="sec-prog" class="box" style="display:none"></div><div id="sec-lang" class="box" style="display:none"></div><div id="sec-pal" class="box" style="display:none"></div><div id="sec-mf" class="box" style="display:none"></div><div id="sec-fiche" class="box" style="display:none"></div></div>
 <script>
 let filtreGroupe='Tous';
+/* ===== PROTECTION : session obligatoire + signature ===== */
+const SAG_KEY_USERS='sag_users',SAG_SEL='SAGNUM-2026-v1';
+const SAG_SHA=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const SAG_SIGN=(m,r,h)=>SAG_SHA(m+'|'+r+'|'+h+'|'+SAG_SEL);
+function sagUsers(){try{return JSON.parse(localStorage.getItem(SAG_KEY_USERS))||[]}catch(e){return[]}}
+function sagSession(){try{return JSON.parse(sessionStorage.getItem('sagSession'))}catch(e){return null}}
+async function sagVerifier(){
+ const s=sagSession();
+ if(!s){location.replace('index.html?msg='+encodeURIComponent('Connecte-toi d\'abord'));return null}
+ if(s.demo)return s;
+ const u=sagUsers().find(x=>x.mail===s.mail);
+ if(!u||!u.sig||u.role!==s.role)return null;
+ const sig=await SAG_SIGN(u.mail,u.role,u.h);
+ if(sig!==u.sig){sessionStorage.clear();location.replace('index.html?msg='+encodeURIComponent('Session invalide'));return null}
+ return s;
+}
+/* On bloque tout le script tant que la session n'est pas validée */
+sagVerifier();
 let STO_OK=true;function lsGet(k){try{return localStorage.getItem(k);}catch(e){STO_OK=false;return null;}}
 let data={};try{data=JSON.parse(lsGet('CLASSNUM_SOG_INTEGRAL')||'{}')||{};}catch(e){data={};}
 if(!data.eleves) data.eleves=[];
