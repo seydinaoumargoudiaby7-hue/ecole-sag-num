@@ -16,6 +16,10 @@ body{margin:0;background:#E9ECF1}*{box-sizing:border-box}
 .cpb-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.cpb-row>*{flex:1 1 140px}
 .cpb-t{width:100%;border-collapse:collapse;font-size:14px}.cpb-t th,.cpb-t td{border:1px solid #888;padding:5px;text-align:left}.cpb-t th{background:#d9d9d9}
 .cpb-ok{color:#167D76;font-weight:700}.cpb-ko{color:#D32F2F;font-weight:700}
+/* Toast non bloquant */
+#cpb-toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(20px);background:#0B1E36;color:#fff;padding:12px 18px;border-radius:10px;font-weight:600;font-size:14px;max-width:90%;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:99999;text-align:center}
+#cpb-toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#cpb-toast.err{background:#D32F2F}#cpb-toast.ok{background:#167D76}
 /* ----- Bulletin style SamaCLASSE (écran + impression) : A4, compact, 1 page par élève ----- */
 #cpb-print .cpb-page{background:#fff;color:#000;font:10.5px/1.25 Arial,Helvetica,sans-serif;width:100%;max-width:794px;margin:10px auto;padding:7mm;border:1px solid #000;page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid}
 .cpb-hd{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:6px;align-items:stretch}
@@ -35,6 +39,7 @@ body{margin:0;background:#E9ECF1}*{box-sizing:border-box}
 .cpb-fait{margin-top:7px;font-size:9.5px;text-align:right}.cpb-qrw{margin-top:5px;display:flex;align-items:center;justify-content:flex-end;gap:6px;font:8px monospace}.cpb-qrw svg{width:82px;height:82px;border:.5px solid #888}
 @media print{#cpb-ui{display:none!important}html,body{background:#fff!important;margin:0}#cpb-print .cpb-page{margin:0;max-width:none;width:194mm;border:1px solid #000;-webkit-print-color-adjust:exact;print-color-adjust:exact}@page{size:A4 portrait;margin:8mm}}
 </style></head><body class="cpb-w">
+<div id="cpb-toast"></div>
 <div id="cpb-ui">
  <div class="cpb-bar"><a class="cpb-btn cpb-btn2" href="/index.html" id="cpb-retour">← Retour à l'Espace Enseignant</a><h1>Bulletins CP B</h1></div>
  <div class="cpb-tabs" id="cpb-tabs"></div><div id="cpb-main"></div>
@@ -43,17 +48,141 @@ body{margin:0;background:#E9ECF1}*{box-sizing:border-box}
 <script>
 (function(){
 'use strict';
-/* ========= DONNÉES : uniquement la clé localStorage "cpb_data" ========= */
-const cpbK='cpb_data',cpbG='#d9d9d9';
+/* ========= SÉCURITÉ : session obligatoire + signature vérifiée ========= */
+const SAG_KEY_USERS='sag_users',SAG_SEL='SAGNUM-2026-v1';
+const SAG_SHA=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const SAG_SIGN=(m,r,h)=>SAG_SHA(m+'|'+r+'|'+h+'|'+SAG_SEL);
+function sagUsers(){try{return JSON.parse(localStorage.getItem(SAG_KEY_USERS))||[]}catch(e){return[]}}
+function sagSession(){try{return JSON.parse(sessionStorage.getItem('sagSession'))}catch(e){return null}}
+async function sagVerifier(){
+ const s=sagSession();
+ if(!s){location.replace('/index.html?msg='+encodeURIComponent('Connecte-toi d\'abord'));return null}
+ if(s.demo)return s; /* compte démo : pas de signature à vérifier */
+ const u=sagUsers().find(x=>x.mail===s.mail);
+ if(!u||!u.sig||u.role!==s.role)return null;
+ const sig=await SAG_SIGN(u.mail,u.role,u.h);
+ if(sig!==u.sig)return null;
+ return s;
+}
+/* Toast non bloquant */
+let cpbToastT=null;
+function cpbNotify(t,kind){
+ const el=document.getElementById('cpb-toast');if(!el)return;
+ el.textContent=String(t||'');el.className=kind||'';el.classList.add('on');
+ clearTimeout(cpbToastT);cpbToastT=setTimeout(()=>el.classList.remove('on'),2600);
+}
+
+/* ========= DONNÉES : la source de vérité est CLASSNUM_SOG_INTEGRAL ========= */
+const cpbK='cpb_data';                    /* ancienne clé : migration douce uniquement */
+const cpbG='#d9d9d9';
+const SAG_CLASSNUM='CLASSNUM_SOG_INTEGRAL'; /* clé partagée avec classnum.html */
 const cpbTR={T1:{l:'1ER TRIMESTRE',c:'#a8e6a3',s:'1ER'},T2:{l:'2E TRIMESTRE',c:'#a8d0f0',s:'2E'},T3:{l:'3E TRIMESTRE',c:'#ffd200',s:'3E'}};
 const cpbOPT=[['obs','Observations auto'],['cond','Conduite'],['abs','Absences + Retards'],['appr','Appréciation auto'],['mait','Appréciation Maître'],['qr','QR Code'],['dec','Décision'],['ann','Moyenne Annuelle'],['par','Signature Parents'],['rang','Rang CP B'],['dbl','Classe doublée']];
 const cpbCOND=['Très Bonne','Bonne','Passable','Mauvaise'];
+
+/* Valeurs par défaut */
 function cpbDef(){return{ecole:{nom:'SEYDI ANTA GADIAGA',ville:'Keur Massar',ief:'IEF Yeumbeul',ia:'IA Pikine-Guédiawaye',tel:'',email:'',annee:'2026-2027'},chef:'M. Fall',maitre:'M. Goudiaby',date:'',
  opts:Object.fromEntries(cpbOPT.map(o=>[o[0],true])),
  mats:[['Français',80],['Maths',40],['Découverte du Monde',30],['EDD',20],['Arts',20],['Arabe',20]].map((m,i)=>({id:'m'+i,nom:m[0],b:m[1],on:true})),eleves:[]}}
+
+/* Lire les élèves dans CLASSNUM (source de vérité) et compléter avec les réglages cpb */
+function cpbLoad(){
+ let d=cpbDef();
+ /* 1) Réglages cpb (options, matières, école, chef, maitre, date) : on les garde */
+ try{
+  const old=JSON.parse(localStorage.getItem(cpbK));
+  if(old&&typeof old==='object'){
+   if(old.ecole)d.ecole=Object.assign(d.ecole,old.ecole);
+   if(old.opts)d.opts=Object.assign(d.opts,old.opts);
+   if(Array.isArray(old.mats)&&old.mats.length)d.mats=old.mats;
+   if(typeof old.chef==='string')d.chef=old.chef;
+   if(typeof old.maitre==='string')d.maitre=old.maitre;
+   if(typeof old.date==='string')d.date=old.date;
+  }
+ }catch(e){}
+ /* 2) Élèves : lus dans CLASSNUM_SOG_INTEGRAL */
+ try{
+  const cn=JSON.parse(localStorage.getItem(SAG_CLASSNUM))||{};
+  if(Array.isArray(cn.eleves)&&cn.eleves.length){
+   d.eleves=cn.eleves.map(e=>({
+    id:e.id||('e'+Math.random().toString(36).slice(2,8)),
+    prenom:e.prenom||'',
+    nom:e.nom||'',
+    sexe:e.sexe||'G',
+    groupe:e.groupe&&/B/.test(e.groupe)&&/Groupe 2/.test(e.groupe)?'B':(/Groupe 2/i.test(e.groupe||'')?'B':'A'),
+    dbl:!!e.dbl,
+    mat:e.mat||'',
+    naiss:e.naiss||e.naissance||'',
+    lieu:e.lieu||'',
+    notes:e.notes||{},abs:e.abs||{},ret:e.ret||{},cond:e.cond||{},appr:e.appr||{}
+   }));
+   /* migration douce : si cpb_data contient des élèves absents de CLASSNUM, on les ajoute */
+  }
+ }catch(e){}
+ /* 3) Migration douce : si cpb_data a des élèves non présents dans CLASSNUM, on les copie dans CLASSNUM une seule fois */
+ try{
+  const old=JSON.parse(localStorage.getItem(cpbK));
+  if(old&&Array.isArray(old.eleves)&&old.eleves.length){
+   const cn=JSON.parse(localStorage.getItem(SAG_CLASSNUM))||{};
+   cn.eleves=cn.eleves||[];
+   let migrated=0;
+   old.eleves.forEach(oe=>{
+    const nom=String(oe.nom||'').trim(),pre=String(oe.prenom||'').trim();
+    if(!nom&&!pre)return;
+    const deja=cn.eleves.some(x=>String(x.nom||'').trim()===nom&&String(x.prenom||'').trim()===pre);
+    if(deja)return;
+    cn.eleves.push({
+     id:oe.id||('e'+Math.random().toString(36).slice(2,8)),
+     prenom:pre,nom:nom,sexe:oe.sexe||'G',
+     classe:'CP',groupe:/B/.test(oe.groupe||'')?'CP B - Groupe 2 B':'CP B - Groupe 1 A',
+     numero:cn.eleves.length+1,parent:'',tel:'',
+     notes:oe.notes||{},abs:oe.abs||{},ret:oe.ret||{},cond:oe.cond||{},appr:oe.appr||{}
+    });
+    migrated++;
+   });
+   if(migrated>0){
+    localStorage.setItem(SAG_CLASSNUM,JSON.stringify(cn));
+    cpbNotify('Migration : '+migrated+' élève(s) copiés depuis cpb_data vers CLASSNUM.','ok');
+   }
+  }
+ }catch(e){}
+ /* 4) Garde-fous : ne jamais laisser un champ manquant planter l'app */
+ d.mats  = Array.isArray(d.mats)  && d.mats.length  ? d.mats  : cpbDef().mats;
+ d.opts  = d.opts  && typeof d.opts==='object'      ? d.opts  : cpbDef().opts;
+ d.ecole = d.ecole && typeof d.ecole==='object'     ? d.ecole : cpbDef().ecole;
+ d.eleves= Array.isArray(d.eleves)                  ? d.eleves: [];
+ return d;
+}
 let cpbD=cpbLoad(),cpbU={tab:'eleves',t:'T1',g:'A',mode:'mat',mid:null,eid:null,edit:null,sel:null};
-function cpbLoad(){try{let d=JSON.parse(localStorage.getItem(cpbK));if(d&&d.eleves)return Object.assign(cpbDef(),d,{opts:Object.assign(cpbDef().opts,d.opts)})}catch(e){}return cpbDef()}
-function cpbSave(){try{localStorage.setItem(cpbK,JSON.stringify(cpbD))}catch(e){alert('Sauvegarde impossible : espace plein.')}}
+/* Sauvegarde : élèves -> CLASSNUM, réglages -> cpb_data */
+function cpbSave(){
+ try{
+  /* réglages */
+  const reglages={ecole:cpbD.ecole,opts:cpbD.opts,mats:cpbD.mats,chef:cpbD.chef,maitre:cpbD.maitre,date:cpbD.date};
+  localStorage.setItem(cpbK,JSON.stringify(reglages));
+  /* élèves : on remet à jour CLASSNUM en préservant les autres champs */
+  const cn=JSON.parse(localStorage.getItem(SAG_CLASSNUM))||{eleves:[]};
+  cn.eleves=cn.eleves||[];
+  cpbD.eleves.forEach(e=>{
+   const i=cn.eleves.findIndex(x=>x.id===e.id);
+   const groupeCN=(e.groupe==='B')?'CP B - Groupe 2 B':'CP B - Groupe 1 A';
+   if(i>=0){
+    cn.eleves[i]=Object.assign({},cn.eleves[i],{
+     prenom:e.prenom,nom:e.nom,sexe:e.sexe,groupe:groupeCN,
+     notes:e.notes||{},abs:e.abs||{},ret:e.ret||{},cond:e.cond||{},appr:e.appr||{}
+    });
+   }else{
+    cn.eleves.push({
+     id:e.id||('e'+Math.random().toString(36).slice(2,8)),
+     prenom:e.prenom,nom:e.nom,sexe:e.sexe,classe:'CP',groupe:groupeCN,
+     numero:cn.eleves.length+1,parent:'',tel:'',
+     notes:e.notes||{},abs:e.abs||{},ret:e.ret||{},cond:e.cond||{},appr:e.appr||{}
+    });
+   }
+  });
+  localStorage.setItem(SAG_CLASSNUM,JSON.stringify(cn));
+ }catch(e){cpbNotify('Sauvegarde impossible : espace plein.','err')}
+}
 const cpbE=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cpbUid=()=>'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const cpb$=id=>document.getElementById(id);
@@ -141,7 +270,7 @@ function cpbBul(e,t){const Z=cpbD.ecole,O=cpbD.opts,C=cpbTR[t].c,idx=['T1','T2',
  <table class="cpb-mt"><tr><th style="width:38%">Matières</th><th style="width:14%;background:${C}">${tl} Compo</th><th style="width:10%">Rang</th><th>Appréciation</th></tr>${rows}
  <tr><td><b>TOTAL</b> <small>(/${cl.bar})</small></td><td class="c" style="background:${C};font-weight:800">${cl.n?cl.tot:''}</td><td></td><td></td></tr></table>
  <div class="cpb-bot"><table class="cpb-rc">${R}</table>
- <div><div class="cpb-sg"><div><b>L'INSTITUTEUR</b><br><br><br><br>Signature</div>${O.par?'<div><b>LE PARENT</b><br><br><br><br>Signature<br><small>Vu et pris connaissance</small></div>':'<div></div>'}<div><b>LE CHEF D'ÉTABLISSEMENT</b><br>${cpbE(cpbD.chef)}<div class="cpb-cach"></div>Signature + Cachet</div></div>
+ <div><div class="cpb-sg"><div><b>L'INSTITUTEUR</b><br><br><br><br>Signature</div>${O.par?'<div><b>LE PARENT</b><br><br><br><br>Signature<br><small>Vu et pris connaissance</small></div>':'<div></div>'}<div><b>LE CHEF D\'ÉTABLISSEMENT</b><br>${cpbE(cpbD.chef)}<div class="cpb-cach"></div>Signature + Cachet</div></div>
  <div class="cpb-fait">Fait à ${cpbE(Z.ville)}, le ${cpbE(cpbD.date||'....../....../........')}</div>
  ${O.qr?`<div class="cpb-qrw"><span>${cpbE(cpbCode(e,t))}</span>${cpbQRsvg(Z.nom+'\n'+e.prenom+' '+e.nom+'\nCP B Groupe '+e.groupe+' Double Flux\n'+Z.annee+' - '+cpbTR[t].s+'\nMoy '+cpbF(cl.moy)+' - Rang '+st.rg+'\n'+cpbCode(e,t))}</div>`:''}</div></div>
  <div class="cpb-ob"><b>OBSERVATIONS GÉNÉRALES :</b> ${cpbE(cl.moy===null?'':(O.appr?cpbApprAuto(cl.moy):''))}${O.mait&&mait?' — <b>Maître :</b> '+cpbE(mait):''}${t==='T3'&&O.dec?` &nbsp;|&nbsp; <b>Proposition fin d'année : ${dec}</b>`:''}</div>
@@ -154,6 +283,7 @@ const cpbSel=(id,opts,val)=>`<select id="${id}">${opts.map(o=>`<option value="${
 const cpbTSel=()=>cpbSel('cpb-t',Object.keys(cpbTR).map(k=>[k,cpbTR[k].l]),cpbU.t);
 function cpbVEleves(){let ed=cpbD.eleves.find(x=>x.id===cpbU.edit)||{},A=cpbD.eleves.filter(x=>x.groupe==='A').length,B=cpbD.eleves.length-A;
  return`<div class="cpb-card"><b>Effectif :</b> Groupe A = ${A} · Groupe B = ${B} · <b>Total CP B = ${A+B}</b></div>
+ <div class="cpb-card"><b>Actions</b><div class="cpb-row"><button class="cpb-btn" data-cpb="reload">🔄 Charger les élèves depuis Classe</button></div><small>Les élèves sont lus dans <code>CLASSNUM_SOG_INTEGRAL</code>. La sauvegarde des notes est répercutée dans cette même clé.</small></div>
  <div class="cpb-card"><b>${ed.id?'Modifier':'Ajouter'} un élève</b><div class="cpb-row"><input id="cpb-pre" placeholder="Prénom" value="${cpbE(ed.prenom)}"><input id="cpb-nom" placeholder="Nom" value="${cpbE(ed.nom)}"></div>
  <div class="cpb-row">${cpbSel('cpb-sx',[['F','Fille'],['G','Garçon']],ed.sexe||'F')}${cpbSel('cpb-gr',[['A','CP B Groupe A'],['B','CP B Groupe B']],ed.groupe||cpbU.g)}${cpbSel('cpb-db',[['0','Classe doublée : NEANT'],['1','Classe doublée : OUI']],ed.dbl?'1':'0')}</div>
  <div class="cpb-row"><input id="cpb-mat" placeholder="N° Matricule (ex: AA1004176)" value="${cpbE(ed.mat)}"><input id="cpb-na" type="date" value="${cpbE(ed.naiss)}"><input id="cpb-lieu" placeholder="Lieu de naissance" value="${cpbE(ed.lieu)}"></div>
@@ -182,20 +312,34 @@ function cpbVReg(){const Z=cpbD.ecole;
  <div class="cpb-card"><b>Matières</b> — TOTAL /${cpbMatsOn().reduce((a,m)=>a+m.b,0)}<table class="cpb-t">${cpbD.mats.map(m=>`<tr><td><input type="checkbox" data-cpb-m="${m.id}|on" ${m.on?'checked':''}></td><td><input data-cpb-m="${m.id}|nom" value="${cpbE(m.nom)}"></td><td><input type="number" min="1" style="width:80px" data-cpb-m="${m.id}|b" value="${m.b}"></td><td><button class="cpb-btn cpb-del" data-cpb="delm" data-v="${m.id}">✕</button></td></tr>`).join('')}</table><button class="cpb-btn" data-cpb="addm">+ Ajouter une matière</button></div>
  <div class="cpb-card"><b>Sauvegarde</b> (enregistrée automatiquement sur cet appareil)<div class="cpb-row"><button class="cpb-btn" data-cpb="exp">Exporter JSON</button><label class="cpb-btn cpb-btn2">Importer JSON<input type="file" id="cpb-imp" accept=".json" hidden></label></div></div>`}
 /* ========= ACTIONS ========= */
-function cpbPrint(list,t){cpb$('cpb-print').innerHTML=list.map(e=>cpbBul(e,t)).join('');if(!list.length)return alert('Aucun élève à imprimer.');window.print()}
+function cpbPrint(list,t){cpb$('cpb-print').innerHTML=list.map(e=>cpbBul(e,t)).join('');if(!list.length)return cpbNotify('Aucun élève à imprimer.','err');window.print()}
 document.addEventListener('click',ev=>{let b=ev.target.closest('[data-cpb]');if(!b)return;let a=b.dataset.cpb,v=b.dataset.v,E=cpbD.eleves,t=cpbU.t;
  if(a==='tab'){cpbU.tab=v;cpb$('cpb-print').innerHTML=''}
- else if(a==='saveEleve'){let p=cpb$('cpb-pre').value.trim(),n=cpb$('cpb-nom').value.trim();if(!p||!n)return alert('Prénom et Nom obligatoires');
+ else if(a==='reload'){
+   /* Recharger les élèves depuis CLASSNUM */
+   try{
+    const cn=JSON.parse(localStorage.getItem(SAG_CLASSNUM))||{};
+    if(Array.isArray(cn.eleves)){cpbD.eleves=cn.eleves.map(e=>({
+      id:e.id||('e'+Math.random().toString(36).slice(2,8)),
+      prenom:e.prenom||'',nom:e.nom||'',sexe:e.sexe||'G',
+      groupe:/Groupe 2/.test(e.groupe||'')?'B':'A',
+      dbl:!!e.dbl,mat:e.mat||'',naiss:e.naiss||e.naissance||'',lieu:e.lieu||'',
+      notes:e.notes||{},abs:e.abs||{},ret:e.ret||{},cond:e.cond||{},appr:e.appr||{}
+    }));cpbNotify('Élèves rechargés depuis Classe : '+cpbD.eleves.length,'ok');}
+    else{cpbNotify('Aucune liste trouvée dans CLASSNUM.','err')}
+   }catch(_){cpbNotify('Erreur de lecture de CLASSNUM.','err')}
+ }
+ else if(a==='saveEleve'){let p=cpb$('cpb-pre').value.trim(),n=cpb$('cpb-nom').value.trim();if(!p||!n)return cpbNotify('Prénom et Nom obligatoires','err');
   let o={prenom:p,nom:n,sexe:cpb$('cpb-sx').value,groupe:cpb$('cpb-gr').value,dbl:cpb$('cpb-db').value==='1',mat:cpb$('cpb-mat').value.trim(),naiss:cpb$('cpb-na').value,lieu:cpb$('cpb-lieu').value.trim()},ed=E.find(x=>x.id===cpbU.edit);
-  if(ed)Object.assign(ed,o);else E.push(Object.assign({id:cpbUid(),notes:{},abs:{},ret:{},cond:{},appr:{}},o));cpbU.edit=null;cpbSave()}
+  if(ed)Object.assign(ed,o);else E.push(Object.assign({id:cpbUid(),notes:{},abs:{},ret:{},cond:{},appr:{}},o));cpbU.edit=null;cpbSave();cpbNotify('Élève enregistré','ok')}
  else if(a==='edit'){cpbU.edit=v}else if(a==='annul'){cpbU.edit=null}
- else if(a==='del'){if(!confirm('Supprimer cet élève ?'))return;cpbD.eleves=E.filter(x=>x.id!==v);cpbSave()}
- else if(a==='csv'){let f=cpb$('cpb-csv').files[0];if(!f)return alert('Choisissez un fichier CSV');let r=new FileReader();r.onload=x=>{
+ else if(a==='del'){if(!confirm('Supprimer cet élève ?'))return;cpbD.eleves=E.filter(x=>x.id!==v);cpbSave();cpbNotify('Élève supprimé','ok')}
+ else if(a==='csv'){let f=cpb$('cpb-csv').files[0];if(!f)return cpbNotify('Choisissez un fichier CSV','err');let r=new FileReader();r.onload=x=>{
    let L=String(x.target.result).replace(/^\uFEFF/,'').split(/\r?\n/).filter(z=>z.trim()),sep=(L[0]||'').split(';').length>=(L[0]||'').split(',').length?';':',',ok=0,er=[];
    L.slice(1).forEach((l,i)=>{let c=l.split(sep).map(z=>z.trim()),sx=/^f/i.test(c[2]||'')?'F':/^[gm]/i.test(c[2]||'')?'G':'';if(!c[0]||!sx){er.push('Ligne '+(i+2));return}
     cpbD.eleves.push({id:cpbUid(),nom:c[0],prenom:c[1]||'',sexe:sx,groupe:/b|2/i.test(c[3]||'')?'B':'A',naiss:c[4]||'',lieu:c[5]||'',dbl:false,notes:{},abs:{},ret:{},cond:{},appr:{}});ok++});
-   cpbSave();cpbRender();cpb$('cpb-rcsv').textContent=ok+' élèves ajoutés, '+er.length+' erreurs'+(er.length?' ('+er.join(', ')+')':'')};r.readAsText(f);return}
- else if(a==='p1'){let e=E.find(x=>x.id===cpbU.sel);return e?cpbPrint([e],t):alert('Choisissez un élève')}
+   cpbSave();cpbRender();cpb$('cpb-rcsv').textContent=ok+' élèves ajoutés, '+er.length+' erreurs'+(er.length?' ('+er.join(', ')+')':'');cpbNotify(ok+' élève(s) importé(s)','ok')};r.readAsText(f);return}
+ else if(a==='p1'){let e=E.find(x=>x.id===cpbU.sel);return e?cpbPrint([e],t):cpbNotify('Choisissez un élève','err')}
  else if(a==='pg')return cpbPrint(E.filter(x=>x.groupe===cpbU.g),t);else if(a==='pall')return cpbPrint(E,t);
  else if(a==='view'){let e=E.find(x=>x.id===cpbU.sel);cpb$('cpb-print').innerHTML=e?cpbBul(e,t):'';return}
  else if(a==='addm'){cpbD.mats.push({id:'m'+Date.now().toString(36),nom:'Nouvelle matière',b:20,on:true});cpbSave()}
@@ -204,14 +348,19 @@ document.addEventListener('click',ev=>{let b=ev.target.closest('[data-cpb]');if(
  cpbRender()});
 document.addEventListener('change',ev=>{let x=ev.target,id=x.id;
  if(id==='cpb-t'){cpbU.t=x.value}else if(id==='cpb-g'){cpbU.g=x.value}else if(id==='cpb-mode'){cpbU.mode=x.value}else if(id==='cpb-mid'){cpbU.mid=x.value}else if(id==='cpb-eid'){cpbU.eid=x.value}else if(id==='cpb-sel'){cpbU.sel=x.value}
- else if(id==='cpb-imp'){let f=x.files[0];if(!f)return;let r=new FileReader();r.onload=e=>{try{let d=JSON.parse(e.target.result);if(!d.eleves||!d.mats)throw 0;if(!confirm('Remplacer les données actuelles par cette sauvegarde ?'))return;cpbD=Object.assign(cpbDef(),d);cpbSave();cpbRender()}catch(_){alert('Fichier de sauvegarde invalide.')}};r.readAsText(f);return}
+ else if(id==='cpb-imp'){let f=x.files[0];if(!f)return;let r=new FileReader();r.onload=e=>{try{let d=JSON.parse(e.target.result);if(!d.eleves||!d.mats)throw 0;if(!confirm('Remplacer les données actuelles par cette sauvegarde ?'))return;cpbD=Object.assign(cpbDef(),d);cpbSave();cpbRender();cpbNotify('Sauvegarde importée','ok')}catch(_){cpbNotify('Fichier de sauvegarde invalide.','err')}};r.readAsText(f);return}
  else if(x.dataset.cpbNote){let[eid,mid]=x.dataset.cpbNote.split('|'),e=cpbD.eleves.find(z=>z.id===eid),m=cpbD.mats.find(z=>z.id===mid);if(!e||!m)return;e.notes=e.notes||{};let N=e.notes[cpbU.t]=e.notes[cpbU.t]||{},s=x.value.trim().replace(',','.');
-  if(s==='')delete N[mid];else if(/^abs$/i.test(s))N[mid]='ABS';else{let n=parseFloat(s);if(isNaN(n)||n<0||n>m.b){alert('Note invalide : entre 0 et '+m.b+' ou ABS');x.value=N[mid]===undefined?'':N[mid];return}N[mid]=n}cpbSave();return}
+  if(s==='')delete N[mid];else if(/^abs$/i.test(s))N[mid]='ABS';else{let n=parseFloat(s);if(isNaN(n)||n<0||n>m.b){cpbNotify('Note invalide : entre 0 et '+m.b+' ou ABS','err');x.value=N[mid]===undefined?'':N[mid];return}N[mid]=n}cpbSave();return}
  else if(x.dataset.cpbF){let e=cpbD.eleves.find(z=>z.id===x.dataset.e),k=x.dataset.cpbF;e[k]=e[k]||{};e[k][cpbU.t]=k==='abs'||k==='ret'?(+x.value||0):x.value;cpbSave();return}
  else if(x.dataset.cpbZ){cpbD.ecole[x.dataset.cpbZ]=x.value;cpbSave();return}else if(x.dataset.cpbTop){cpbD[x.dataset.cpbTop]=x.value;cpbSave();return}
  else if(x.dataset.cpbO){cpbD.opts[x.dataset.cpbO]=x.checked;cpbSave();return}
  else if(x.dataset.cpbM){let[mid,k]=x.dataset.cpbM.split('|'),m=cpbD.mats.find(z=>z.id===mid);m[k]=k==='on'?x.checked:k==='b'?Math.max(1,+x.value||1):x.value;cpbSave();cpbRender();return}
  else return;cpbRender()});
-cpbRender();
+
+/* ===== Vérification de session obligatoire avant d'afficher ===== */
+sagVerifier().then(s=>{
+ if(!s){return;} /* redirection déjà faite dans sagVerifier */
+ cpbRender();
+});
 })();
 </script></body></html>
