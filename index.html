@@ -26,11 +26,16 @@ nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-w
 nav button{flex:0 0 auto;min-width:88px;min-height:56px;background:none;border:0;color:#fff;font-size:12px;font-weight:600;padding:6px}nav button.on{color:var(--o);border-top:3px solid var(--o)}
 table{width:100%;border-collapse:collapse;font-size:14px}th{background:var(--n);color:#fff}td,th{border:1px solid #ddd;padding:6px;text-align:left}
 #waF{position:fixed;right:12px;bottom:76px;width:56px;height:56px;border-radius:50%;background:#25D366;color:#fff;font-size:28px;display:flex;align-items:center;justify-content:center;text-decoration:none;z-index:70}
+/* ===== Toast non bloquant (remplace alert) ===== */
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);background:#0B1E36;color:#fff;padding:12px 18px;border-radius:10px;font-weight:600;font-size:14px;max-width:90%;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:99999;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.err{background:#D32F2F}#toast.ok{background:#167D76}
 @media(min-width:900px){nav{left:0;transform:none;top:0;bottom:0;width:230px;max-width:none;flex-direction:column;border-top:0;border-right:3px solid var(--o)}nav button{text-align:left;font-size:15px;padding:14px}.col{margin-left:calc(50% - 240px + 115px)}}
-@media print{nav,header.h,.demo,#waF,.np{display:none!important}.col{margin:0;max-width:none}}
+@media print{nav,header.h,.demo,#waF,.np,#toast{display:none!important}.col{margin:0;max-width:none}}
 </style></head><body>
 <div class="col" id="col">
 <div id="demoBar" class="demo hide">Mode Démo - Les données ne seront pas enregistrées <button onclick="quitterDemo()">Créer mon vrai compte</button></div>
+<div id="toast"></div>
 
 <!-- ============ LANDING ============ -->
 <section id="landing">
@@ -79,23 +84,49 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{background:var(--n);
 <a id="waF" href="https://wa.me/221779329403" target="_blank" rel="noopener" title="WhatsApp +221 77 932 94 03">💬</a>
 </div>
 <script>
-/* ===== PORTAIL ECOLE SAG NUM - 100% hors-ligne, données lues dans CLASSNUM (localStorage) ===== */
+/* ===== PORTAIL ECOLE SAG NUM - 100% hors-ligne, données lues dans CLASSNUM ===== */
 const $=id=>document.getElementById(id),K='CLASSNUM_SOG_INTEGRAL';
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 const lire=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
-const cn=()=>lire(K,null)||{eleves:[],caisse:[],notes:[],solde:0,params:{g1:'CP B - Groupe 1 A',g2:'CP B - Groupe 2 B'}};
+const cn=()=>{
+  const v=lire(K,null);
+  const d=v||{eleves:[],caisse:[],notes:[],solde:0,params:{g1:'CP B - Groupe 1 A',g2:'CP B - Groupe 2 B'}};
+  /* CORRECTIF : garde-fous pour éviter les plantages si la clé est corrompue */
+  d.eleves = d.eleves || [];
+  d.caisse = d.caisse || [];
+  d.notes  = d.notes  || [];
+  d.params = d.params || {g1:'CP B - Groupe 1 A',g2:'CP B - Groupe 2 B'};
+  d.solde  = d.solde  || 0;
+  return d;
+};
 const users=()=>lire('sag_users',[]);
 const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('');
-const HD='69c71aebea68db5e771667af62df2817b467da918ee9ff50354f355ecb1b939f'; /* empreinte du compte démo (le mot de passe n'est jamais écrit) */
-let S=lire2('sagSession'),menu=0;function lire2(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}}
-function msg(t){alert(t)}function ro(){if(S&&S.demo){msg('Mode démo : lecture seule. Créez votre vrai compte pour enregistrer.');return true}return false}
+const HD='69c71aebea68db5e771667af62df2817b467da918ee9ff50354f355ecb1b939f'; /* empreinte du compte démo */
+let S=lire2('sagSession'),menu=0;
+function lire2(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}}
+
+/* ===== Toast non bloquant (remplace alert) ===== */
+let toastTimer=null;
+function notify(t,kind){
+  const el=$('toast'); if(!el){return;}
+  el.textContent=String(t||'');
+  el.className=String(kind||'');el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{el.classList.remove('on');},2600);
+}
+function msg(t){ notify(t); }
+function msgErr(t){ notify(t,'err'); }
+function msgOk(t){ notify(t,'ok'); }
+
+function ro(){if(S&&S.demo){msgErr('Mode démo : lecture seule. Créez votre vrai compte pour enregistrer.');return true}return false}
 function ecran(n){if(n==='login')majSetup();['landing','login','app'].forEach(x=>$(x).classList.toggle('hide',x!==n));$('demoBar').classList.toggle('hide',!(S&&S.demo));window.scrollTo(0,0)}
 function stats(){let d=cn();$('sE').textContent=d.eleves.length;$('sC').textContent=users().length}
-function demande(){let n=dNom.value.trim(),t=dTel.value.trim();if(!n||!t)return msg('Nom et téléphone du parent obligatoires');
+function demande(){let n=dNom.value.trim(),t=dTel.value.trim();if(!n||!t)return msgErr('Nom et téléphone du parent obligatoires');
  let l=lire('sag_demandes',[]);l.push({n,t,c:dCl.value,m:dMsg.value,wa:dWa.checked,d:new Date().toISOString()});try{localStorage.setItem('sag_demandes',JSON.stringify(l))}catch(e){}
  window.open('https://wa.me/221779329403?text='+encodeURIComponent('Demande d\'informations 2026-2027\nParent: '+n+'\nTél: '+t+'\nClasse: '+(dCl.value||'-')+'\n'+dMsg.value),'_blank');
- msg('Demande envoyée ! Le Directeur vous recontactera sur WhatsApp. Merci de passer à l\'école pour l\'inscription définitive.')}
+ msgOk('Demande envoyée ! Le Directeur vous recontactera sur WhatsApp. Merci de passer à l\'école pour l\'inscription définitive.')}
+
 /* ===== SÉCURITÉ DES COMPTES ===== */
 const EMAIL_OK=/^[a-z0-9._%+\-]+@sag\.sn$/;             /* seulement ...@sag.sn, exactement */
 const MSG_MAIL="Utilisez votre email @sag.sn de l'école. Les Gmail, Yahoo et autres sont refusés.";
@@ -113,12 +144,12 @@ function valider(mail,pwd,eMail,ePwd){let ok=true;setErr(eMail,'');setErr(ePwd,'
  if(String(pwd).length<6){setErr(ePwd,MSG_PWD);ok=false}return ok}
 function majSetup(){$('bSetup').classList.toggle('hide',adminExiste())}
 function ouvrirInscription(){modeSetup=false;$('iTitre').textContent='Créer mon compte (Enseignant ou Parent)';rRole.classList.remove('hide');rEnf.classList.remove('hide');insc.classList.toggle('hide')}
-function setupAdmin(){if(adminExiste())return msg('Un Administrateur existe déjà.');modeSetup=true;$('iTitre').textContent="Première installation : compte Administrateur de l'école";rRole.classList.add('hide');rEnf.classList.add('hide');insc.classList.remove('hide')}
+function setupAdmin(){if(adminExiste())return msgErr('Un Administrateur existe déjà.');modeSetup=true;$('iTitre').textContent="Première installation : compte Administrateur de l'école";rRole.classList.add('hide');rEnf.classList.add('hide');insc.classList.remove('hide')}
 /* Création d'un compte : toutes les règles sont revérifiées ici, quoi que dise l'écran */
 async function creerCompte(o){
  let mail=nettoyer(o.mail);
  if(!valider(mail,o.pwd,o.eMail,o.ePwd))return false;
- if(!o.nom||!o.nom.trim()){msg('Nom obligatoire');return false}
+ if(!o.nom||!o.nom.trim()){msgErr('Nom obligatoire');return false}
  if(!ROLES_ALL.includes(o.role)||!o.rolesAutorises.includes(o.role)){setErr(o.eRole,"Ce rôle n'est pas autorisé.");return false}
  if(mail==='demo@sag.sn'||users().some(u=>u.mail===mail)){setErr(o.eMail,'Cet email existe déjà.');return false}
  let h=await sha(mail+':'+o.pwd),u=users();
@@ -127,29 +158,42 @@ async function creerCompte(o){
 async function inscrire(){if(ro())return;setErr('rRoleErr','');
  let role=modeSetup?'admin':rRole.value,autorises=modeSetup?(adminExiste()?[]:['admin']):ROLES_PUB;
  if(await creerCompte({nom:rNom.value,mail:rMail.value,pwd:rPwd.value,role,enfant:rEnf.value,rolesAutorises:autorises,eMail:'rMailErr',ePwd:'rPwdErr',eRole:'rRoleErr'})){
-  msg(modeSetup?'Compte Administrateur créé. Connectez-vous.':'Compte créé. Connectez-vous.');insc.classList.add('hide');[rNom,rMail,rPwd,rEnf].forEach(x=>x.value='');modeSetup=false;stats();majSetup()}}
+  msgOk(modeSetup?'Compte Administrateur créé. Connectez-vous.':'Compte créé. Connectez-vous.');insc.classList.add('hide');[rNom,rMail,rPwd,rEnf].forEach(x=>x.value='');modeSetup=false;stats();majSetup()}}
 /* Création par un Administrateur déjà connecté (Admin > Créer un compte) */
-async function creerParAdmin(){if(ro())return;
- let moi=S&&users().find(u=>u.mail===S.mail&&u.role==='admin');
- if(!moi||S.role!=='admin')return msg('Seul un Administrateur peut créer ce compte.');
- if(await creerCompte({nom:cNom.value,mail:cMail.value,pwd:cPwd.value,role:cRole.value,enfant:cEnf.value,rolesAutorises:ROLES_ALL,eMail:'cMailErr',ePwd:'cPwdErr',eRole:'cRoleErr'})){msg('Compte créé : '+nettoyer(cMail.value));menu=0;rendre()}}
+async function creerParAdmin(){
+ if(ro())return;
+ /* CORRECTIF : re-vérification de la signature à chaque appel sensible */
+ if(!await verifierSession()){return;}
+ if(!S||S.role!=='admin')return msgErr('Seul un Administrateur peut créer ce compte.');
+ if(await creerCompte({nom:cNom.value,mail:cMail.value,pwd:cPwd.value,role:cRole.value,enfant:cEnf.value,rolesAutorises:ROLES_ALL,eMail:'cMailErr',ePwd:'cPwdErr',eRole:'cRoleErr'})){msgOk('Compte créé : '+nettoyer(cMail.value));menu=0;rendre()}}
 async function connexion(){let m=nettoyer(lMail.value),h=await sha(m+':'+lPwd.value);
  if(m==='demo@sag.sn'&&h===HD)return demo();
- let us=users(),i=us.findIndex(x=>x.mail===m&&x.h===h);if(i<0)return msg('Email ou mot de passe incorrect');let u=us[i];
- if(!ROLES_ALL.includes(u.role))return msg('Compte invalide.');
- if(u.sig){if(u.sig!==await signer(u.mail,u.role,u.h))return msg('Compte invalide : le rôle a été modifié. Contactez un Administrateur.')}
+ let us=users(),i=us.findIndex(x=>x.mail===m&&x.h===h);if(i<0)return msgErr('Email ou mot de passe incorrect');let u=us[i];
+ if(!ROLES_ALL.includes(u.role))return msgErr('Compte invalide.');
+ if(u.sig){if(u.sig!==await signer(u.mail,u.role,u.h))return msgErr('Compte invalide : le rôle a été modifié. Contactez un Administrateur.')}
  else{ /* ancien compte sans signature : accepté seulement s'il est Enseignant ou Parent */
-  if(!ROLES_PUB.includes(u.role))return msg('Ce compte doit être recréé par un Administrateur.');
+  if(!ROLES_PUB.includes(u.role))return msgErr('Ce compte doit être recréé par un Administrateur.');
   u.sig=await signer(u.mail,u.role,u.h);us[i]=u;localStorage.setItem('sag_users',JSON.stringify(us))}
  S={nom:u.nom,mail:m,role:u.role,enfant:u.enfant};entrer()}
 /* Une session modifiée à la main (rôle changé dans le navigateur) est refusée */
-async function verifierSession(){if(!S||S.demo)return true;let u=users().find(x=>x.mail===S.mail);
- if(!u||u.role!==S.role||!u.sig||u.sig!==await signer(u.mail,u.role,u.h)){deconnecter();msg('Session invalide. Reconnectez-vous.');return false}return true}
+async function verifierSession(){
+ if(!S)return false;
+ if(S.demo)return true;
+ let u=users().find(x=>x.mail===S.mail);
+ if(!u||u.role!==S.role||!u.sig||u.sig!==await signer(u.mail,u.role,u.h)){deconnecter();msgErr('Session invalide. Reconnectez-vous.');return false}
+ return true;
+}
 function demo(){S={nom:'Compte Démo',role:'directeur',demo:true};entrer()}
 function entrer(){sessionStorage.setItem('sagSession',JSON.stringify(S));if(S.demo)sessionStorage.setItem('sagDemo','1');else sessionStorage.removeItem('sagDemo');menu=0;demarrerApp()}
 function quitterDemo(){S=null;sessionStorage.removeItem('sagSession');sessionStorage.removeItem('sagDemo');ecran('login');insc.classList.remove('hide')}
 function deconnecter(){S=null;sessionStorage.clear();ecran('landing')}
-function changerRole(r){if(!S||!S.demo)return;S.role=r;menu=0;sessionStorage.setItem('sagSession',JSON.stringify(S));demarrerApp()}
+/* CORRECTIF : changerRole est interdit hors mode démo, et re-vérifie la signature sinon */
+async function changerRole(r){
+ if(!S)return;
+ if(!S.demo)return msgErr('Le changement de rôle est réservé au mode démo.');
+ if(!await verifierSession())return;
+ S.role=r;menu=0;sessionStorage.setItem('sagSession',JSON.stringify(S));demarrerApp()
+}
 function retour(){if(menu>0){menu=0;rendre()}else deconnecter()}
 
 /* ---- Menus par rôle ; l'enseignant ouvre directement l'écran correspondant de classnum.html ---- */
@@ -174,7 +218,7 @@ function rendre(){let r=S.role,m=ROLES[r][menu];m=Array.isArray(m)?m[0]:m;$('aT'
  else if(m==='Enseignants'||m==='Comptes'){let u=users().filter(x=>m==='Comptes'||x.role==='enseignant');h=(u.map(x=>`<div class="card"><b>${esc(x.nom)}</b> - ${esc(x.role)}<br>${esc(x.mail)} ${m==='Comptes'?`<button class="btn ghost" onclick="suppr('${esc(x.mail)}')">Supprimer</button>`:''}</div>`).join('')||'<div class="card">Aucun compte pour le moment.</div>')}
  else if(m==='Élèves'){h=`<input placeholder="Rechercher (élève, parent, groupe)" oninput="filtre(this.value)"><div id="lst"></div>`}
  else if(m==='Finances'){h=`<div class="card">Solde : <b>${(+d.solde||0).toLocaleString('fr-FR')} FCFA</b><br>Opérations : ${d.caisse.length}</div><a class="btn or" href="classnum.html#caisse">Ouvrir la caisse</a>`}
- else if(m==='Rapports'&&r==='directeur'){h=eff+vide+'<button class="btn nuit np" onclick="print()">🖨️ Imprimer</button>'}
+ else if(m==='Rapports'&&r==='directeur'){h=eff+vide+'<button class="btn nuit np" onclick="window.print()">🖨️ Imprimer</button>'}
  else if(r==='parent'){let e=E.find(x=>S.enfant&&norm(x.nom).includes(norm(S.enfant)));
   if(!e&&!S.demo)h='<div class="card">Enfant non trouvé. Vérifiez le nom donné à l\'inscription.</div>';
   else if(!e)h='<div class="card">Mode démo : aucun élève réel n\'est affiché.</div>';
@@ -184,12 +228,24 @@ function rendre(){let r=S.role,m=ROLES[r][menu];m=Array.isArray(m)?m[0]:m;$('aT'
  else if(m==='Paramètres'){h=`<div class="card">École : ECOLE SAG NUM<br>Année : ${esc(d.params.annee||'2026-2027')}</div><button class="btn or" onclick="exporter()">Exporter les comptes (JSON)</button><a class="btn ghost" href="classnum.html#params">Sauvegarde des élèves (classnum)</a>`}
  else if(m==='Écoles'){h=`<div class="card"><b>ECOLE SAG NUM</b><br>Ecole Elementaire Seydi Anta Gadiaga<br>Yeumbeul, Dakar - ${E.length} élèves</div>`+vide}
  else if(m==='Visites'){let v=lire('sag_visites',[]);h=`<input id="vD" type="date"><textarea id="vN" rows="3" placeholder="Observation de la visite"></textarea><button class="btn or" onclick="visite()">Enregistrer la visite</button>`+v.map(x=>`<div class="card"><b>${esc(x.d)}</b><br>${esc(x.n)}</div>`).join('')}
- else if(m==='Rapports'){let v=lire('sag_visites',[]);h=`<div class="card">Visites enregistrées : <b>${v.length}</b></div>`+v.map(x=>`<div class="card"><b>${esc(x.d)}</b><br>${esc(x.n)}</div>`).join('')+'<button class="btn nuit np" onclick="print()">🖨️ Imprimer</button>'}
+ else if(m==='Rapports'){let v=lire('sag_visites',[]);h=`<div class="card">Visites enregistrées : <b>${v.length}</b></div>`+v.map(x=>`<div class="card"><b>${esc(x.d)}</b><br>${esc(x.n)}</div>`).join('')+'<button class="btn nuit np" onclick="window.print()">🖨️ Imprimer</button>'}
  $('main').innerHTML=h;if($('lst'))filtre('')}
 function filtre(q){q=norm(q);let E=cn().eleves.filter(e=>!q||norm(e.nom+' '+e.parent+' '+e.groupe).includes(q));
  $('lst').innerHTML=`<p><b>${E.length}</b> élève(s)</p><table><tr><th>Nom</th><th>Groupe</th><th></th></tr>`+E.map(e=>`<tr><td>${esc(e.nom)}</td><td>${esc(String(e.groupe).slice(-10))}</td><td>${e.tel?`<a href="https://wa.me/221${String(e.tel).replace(/\D/g,'').slice(-9)}" target="_blank">💬</a>`:''}</td></tr>`).join('')+'</table>'}
-function visite(){if(ro())return;if(!vD.value||!vN.value.trim())return msg('Date et observation obligatoires');let v=lire('sag_visites',[]);v.push({d:vD.value,n:vN.value.trim()});localStorage.setItem('sag_visites',JSON.stringify(v));rendre()}
-function suppr(m){if(ro())return;if(!S||S.role!=='admin'||!users().some(u=>u.mail===S.mail&&u.role==='admin'))return msg('Réservé aux Administrateurs.');if(m===S.mail)return msg('Vous ne pouvez pas supprimer votre propre compte.');if(!confirm('Supprimer ce compte ?'))return;localStorage.setItem('sag_users',JSON.stringify(users().filter(u=>u.mail!==m)));rendre()}
+/* CORRECTIF : visite() re-vérifie la signature */
+async function visite(){
+ if(ro())return;
+ if(!await verifierSession())return;
+ if(!vD.value||!vN.value.trim())return msgErr('Date et observation obligatoires');
+ let v=lire('sag_visites',[]);v.push({d:vD.value,n:vN.value.trim()});localStorage.setItem('sag_visites',JSON.stringify(v));msgOk('Visite enregistrée');rendre()}
+/* CORRECTIF : suppr() re-vérifie la signature */
+async function suppr(m){
+ if(ro())return;
+ if(!await verifierSession())return;
+ if(!S||S.role!=='admin')return msgErr('Réservé aux Administrateurs.');
+ if(m===S.mail)return msgErr('Vous ne pouvez pas supprimer votre propre compte.');
+ if(!confirm('Supprimer ce compte ?'))return;
+ localStorage.setItem('sag_users',JSON.stringify(users().filter(u=>u.mail!==m)));msgOk('Compte supprimé');rendre()}
 function exporter(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(users().map(u=>({nom:u.nom,mail:u.mail,role:u.role})),null,1)],{type:'application/json'}));a.download='comptes_sag_num.json';a.click()}
 stats();majSetup();if(S){S.demo?sessionStorage.setItem('sagDemo','1'):0;verifierSession().then(ok=>{if(ok)demarrerApp()})}else if(location.hash==='#inscription'){ecran('login');insc.classList.remove('hide')}
 </script></body></html>
